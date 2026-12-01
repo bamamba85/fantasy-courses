@@ -6,13 +6,13 @@
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmt=n=>n==null?'':Number(n).toLocaleString('en-US');
 const day=d=>d?new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
-const kind=c=>c.h>=18?'18 holes':c.h==9?'9 holes':c.h+' holes';
+const kind=c=>!c.h?(c.pf?c.pf+' course':'Course'):c.h>=18?'18 holes':c.h==9?'9 holes':c.h+' holes';
 function fileout(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 // ---- home page: picture gallery on the left, the course list on the right (the guide's list panel) ----
 async function home(){
  const D=await fetch('data/index.json').then(r=>r.json());
- const T=[['Everything',c=>true],['18 holes',c=>c.h>=18],['9 holes',c=>c.h==9],['Short',c=>c.h<9||(c.tags||[]).some(t=>/par 3/i.test(t))]];
+ const T=[['Everything',c=>true],['18 holes',c=>c.h>=18],['9 holes',c=>c.h==9],['Short',c=>c.h&&c.h<9||(c.tags||[]).some(t=>/par 3/i.test(t))]];
  let tab=0;
  $('tabs').innerHTML=T.map((t,i)=>`<button role="tab" data-i="${i}" aria-selected="${i==0}">${t[0]}<small></small></button>`).join('');
  [...new Set(D.map(c=>c.st).filter(Boolean))].sort().forEach(s=>$('mst').insertAdjacentHTML('beforeend',`<option>${esc(s)}</option>`));
@@ -127,19 +127,22 @@ async function kit(){
  // his in-game snapshots (Course Pictures\<name>\, fantasy_build.py), cover first; tap one for the full-screen viewer
  const PH=(c.ph||[]).map((p,i)=>[`img/photos/${c.s}/${p.f}`,`${c.n}: in-game picture ${i+1} of ${c.ph.length}`,p]);
  const photos=PH.length?`<div class="phg">${PH.map(([src,alt,p],i)=>`<a class="pic" href="${src}" data-i="${i}"><img src="${src}" width="${p.w[0]}" height="${p.w[1]}" alt="${esc(alt)}" loading="lazy"></a>`).join('')}</div>`:'';
- const about=[['Status',esc(c.st)],['Published',day(c.d)],['Holes',c.h&&`${c.h}, par ${c.p}`],['Length',c.y&&`${fmt(c.y)} yards from the ${esc(c.tees[0]||'back')} tees`],['Tees',c.tees.map((t,i)=>tlab(c.tc[i],t)+' '+esc(t)).reverse().join(' ')],['Designer in 2K25',esc(c.au)],['Name in 2K25',c.gn!=c.n?esc(c.gn):''],['Tags',(c.tags||[]).map(t=>`<span class="tagc">${esc(t)}</span>`).join('')]].filter(x=>x[1]);
+ // a course built on his PS5 (pf): no course file a PC can read, so photos and game settings only; it opens on Photos
+ const nofile=!c.bp&&!c.sc&&!c.holes.length,first=nofile&&PH.length?'p':'b';
+ const about=[['Status',esc(c.st)],['Built on',c.pf?esc(c.pf):''],['Published',day(c.d)],['Holes',c.h&&`${c.h}, par ${c.p}`],['Length',c.y&&`${fmt(c.y)} yards from the ${esc(c.tees[0]||'back')} tees`],['Tees',c.tees.map((t,i)=>tlab(c.tc[i],t)+' '+esc(t)).reverse().join(' ')],['Designer in 2K25',esc(c.au)],['Name in 2K25',c.gn!=c.n?esc(c.gn):''],['Tags',(c.tags||[]).map(t=>`<span class="tagc">${esc(t)}</span>`).join('')]].filter(x=>x[1]);
  K.innerHTML=`<a class="back" href="index.html">← Back to courses</a><p class="crumb"><a href="index.html">All courses</a> / ${kind(c)}</p><h1>${esc(c.n)}</h1>
- <p class="sum">${[kind(c),c.p?'par '+c.p:'',c.y?fmt(c.y)+' yards':''].filter(Boolean).join(', ')}${c.au?`. Designed in PGA Tour 2K25 by ${esc(c.au)}`:''}.</p>
+ <p class="sum">${c.pf&&!c.h?`Built in PGA Tour 2K25 on ${esc(c.pf)}. Its course file stays on the console, so there's no course picture, hole list or scorecard here yet: just pictures from the game and its designer settings.`:`${[kind(c),c.p?'par '+c.p:'',c.y?fmt(c.y)+' yards':''].filter(Boolean).join(', ')}${c.au?`. Designed in PGA Tour 2K25 by ${esc(c.au)}`:''}.`}</p>
  <div class="acts"><button class="btn go" onclick="print()">Print build sheet</button>${PC?sclink(c,'btn','Download scorecard'):''}</div>
- <div class="lead"><figure class="view"><div class="vt"><button aria-pressed="true" data-v="b">Your 2K25 build</button>${PH.length?'<button aria-pressed="false" data-v="p">Photos</button>':''}<button aria-pressed="false" data-v="s">Scorecard</button><button aria-pressed="false" data-v="g">Game</button></div>
- <div id="vb">${pic}</div><div id="vp" hidden>${photos}</div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
+ <div class="lead"><figure class="view"><div class="vt">${nofile&&PH.length?'':`<button aria-pressed="${first=='b'}" data-v="b">Your 2K25 build</button>`}${PH.length?`<button aria-pressed="${first=='p'}" data-v="p">Photos</button>`:''}${nofile?'':'<button aria-pressed="false" data-v="s">Scorecard</button>'}<button aria-pressed="false" data-v="g">Game</button></div>
+ <div id="vb"${first=='b'?'':' hidden'}>${pic}</div><div id="vp"${first=='p'?'':' hidden'}>${photos}</div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
  <figcaption id="vc">${c.bp?`Built in PGA Tour 2K25 · <b>${esc(c.bp.n)}</b>${c.d?' · '+day(c.d):''}. Tap the picture to open it full size.`:''}</figcaption></figure>
  <aside class="rail"><h2>About this course</h2><ul class="about">${about.map(([k,v])=>`<li><b>${k}</b>${v}</li>`).join('')}</ul>
  ${c.notes?`<h2>Notes</h2><p class="desc">${esc(c.notes)}</p>`:''}</aside></div>
  <section class="printonly pgame" id="pgame">${gprint(c)}</section><section class="printonly pnotes"><h2>Notes:</h2><div class="pnl"></div></section>
  ${c.desc?`<section class="sec"><h2>The course</h2><p class="desc">${esc(c.desc)}</p></section>`:''}
- <section class="sec" id="card"><h2>Scorecard</h2><p class="muted">Yardages from the game's own card. ${sclink(c,'','Download the printable scorecard (PDF)')}</p>${scorecard(c)}</section>`;
- const caps={b:$('vc').innerHTML,p:PH.length?`${PH.length} pictures from the game. Tap one to open it full size, then use the arrows to step through them.`:'',s:c.sc?'Printable scorecard, 11 by 5.5 inches. Tap it to open it full size.':'',g:''};
+ ${nofile?'':`<section class="sec" id="card"><h2>Scorecard</h2><p class="muted">Yardages from the game's own card. ${sclink(c,'','Download the printable scorecard (PDF)')}</p>${scorecard(c)}</section>`}`;
+ const caps={b:c.bp?$('vc').innerHTML:'',p:PH.length?`${PH.length} pictures from the game. Tap one to open it full size, then use the arrows to step through them.`:'',s:c.sc?'Printable scorecard, 11 by 5.5 inches. Tap it to open it full size.':'',g:''};
+ $('vc').innerHTML=caps[first];$('vc').hidden=!caps[first];
  K.querySelector('.vt').onclick=e=>{const b=e.target.closest('button');if(!b)return;K.querySelectorAll('.vt button').forEach(x=>x.setAttribute('aria-pressed',x==b));
   $('vb').hidden=b.dataset.v!='b';$('vp').hidden=b.dataset.v!='p';$('vs').hidden=b.dataset.v!='s';$('vg').hidden=b.dataset.v!='g';$('vc').innerHTML=caps[b.dataset.v];$('vc').hidden=!caps[b.dataset.v]};
  $('vp').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const i=+a.dataset.i;bigpic(PH[i][0],PH[i][1],a,PH,i)};
