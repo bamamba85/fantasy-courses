@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fantasy Course Workshop</title><meta name="description" content="Fantasy golf courses designed and built in PGA Tour 2K25: pictures, scorecards and course designer settings.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=2"></head><body>
+<header class="top"><a class="brand" href="index.html">Fantasy Course Workshop</a>
+<nav aria-label="Other sites"><a href="https://bamamba85.github.io/oklahoma-course-workshop/">Oklahoma Course Workshop</a></nav></header>
+<main class="bench">
+<section class="mapwrap fhome" aria-label="Course pictures"><h1>Fantasy courses, built in 2K25</h1><p>Original courses designed in the PGA Tour 2K25 course designer. Pick one to see its build, scorecard and designer settings.</p>
+<div class="gal" id="gal"></div></section>
+<section class="listpane" aria-label="Course list"><div class="ctrl">
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="row2"><input id="q" type="search" placeholder="Search" title="Search by name or tag" aria-label="Search courses by name or tag">
+<select id="sort" aria-label="Sort"><option value="n">Name A–Z</option><option value="nz">Name Z–A</option><option value="d">Newest first</option><option value="y">Longest first</option><option value="ys">Shortest first</option></select>
+<select id="mst" aria-label="Filter by status"><option value="">All statuses</option></select></div>
+<p id="ct" aria-live="polite"></p></div><ul class="rows" id="rows"></ul>
+<button type="button" class="totop" id="totop" hidden aria-label="Back to the top of the page">↑ Top</button>
+<footer>Fantasy courses: not real places. Built in PGA Tour 2K25. Also see the <a href="https://bamamba85.github.io/oklahoma-course-workshop/">Oklahoma Course Workshop</a> for real Oklahoma courses.</footer></section>
+</main><script src="app.js?v=2"></script><script>home()</script></body></html>
