@@ -73,7 +73,7 @@ const pother=t=>{const a=t?String(t).split('; '):[],rest=a.slice(5),lab=rest.len
 const PKINDS=[['Street','Street'],['Road','Road'],['Driveway','Driveway'],['Parking Lot','Parking'],['Cart Path','Cart path'],['Sidewalk','Sidewalk']],CIRC=['','①','②','③','④','⑤'];
 const GTCOL={Green:'#1F5C46',Black:'#2B2B2B',Blue:'#1736A8',White:'#DDDFE0',Red:'#A3142B',Gold:'#C2A93A'};
 const GOPT={...Object.fromEntries(TSETS.map(k=>[k,Object.keys(GTCOL)])),'Bunker Mask':['Off','Brush Only','Spline Only','Both'],'Bunker High-Res Stamping':['On','Off'],'Bunker Default Pot':['On','Off'],'Tee Marker Width':['Very Narrow','Narrow','Standard','Wide']};
-const GLAB={'Tee Marker Width':'Marker Width','Tee Marker':'Markers','Tee Box Size':'Box Size','Tee Shape':'Shape','Tee Texture':'Texture',...Object.fromEntries(TSETS.map(k=>[k,k])),'Light Time':'Time of Day','Light Orientation':'Orientation','Light Inclination':'Inclination',
+const GLAB={'Tee Marker Width':'Marker Width','Tee Marker':'Markers','Tee Box Size':'Box Size','Tee Shape':'Shape','Tee Texture':'Texture (= Green)',...Object.fromEntries(TSETS.map(k=>[k,k])),'Light Time':'Time of Day','Light Orientation':'Orientation','Light Inclination':'Inclination',
  'Fairway Width':'Width','Fairway Texture':'Texture','Fairway Firmness':'Firmness','Fairway Roll':'Roll','Fairway Start':'Start','Fairway End':'End','Fairway Edge':'Edge',
  'Green Size':'Size','Green Slope':'Slope','Green Texture':'Texture','Green Firmness':'Firmness','Green Speed':'Speed (stimp)','Green Fringe Width':'Fringe Width','Green Flag':'Flag Texture',
  'Light Rough Width':'Light Width','Light Rough Texture':'Light Texture','Light Rough Firmness':'Light Firmness','Light Rough Roll':'Light Roll',
@@ -95,7 +95,7 @@ const gstore={get(){try{return JSON.parse(localStorage.getItem('fcw-game')||'{}'
 // the game-generator sizes: n/a unless the file or his sheet has a value
 const GNA=GSIZE.map(x=>x[0]);
 const GDEF={'Green Fringe Width':'50','Bunker Default Pot':'Off'};
-const gbase=c=>{const g=c.gm||{},s=Object.fromEntries(g.set||[]);for(const k in GDEF)if(s[k]==null||s[k]==='')s[k]=GDEF[k];return Object.assign(s,{Theme:g.theme??''},Object.fromEntries(GNA.filter(k=>k in s&&!(+s[k]>0)).map(k=>[k,''])))};
+const gbase=c=>{const g=c.gm||{},s=Object.fromEntries(g.set||[]);for(const k in GDEF)if(s[k]==null||s[k]==='')s[k]=GDEF[k];if(s['Green Texture']!=null&&s['Green Texture']!=='')s['Tee Texture']=s['Green Texture'];/* one setting in the game (owner's test Dec 8 2026) */return Object.assign(s,{Theme:g.theme??''},Object.fromEntries(GNA.filter(k=>k in s&&!(+s[k]>0)).map(k=>[k,''])))};
 const fday=s=>{if(!s)return'';const d=new Date(String(s).replace(' ','T'));return isNaN(d)?String(s):d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
 // one CSV laid out like Details 25 and the guide's (columns AH-AK alignment: blank here)
 function gcsv(list){const q=x=>/[",\r\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x,row=(n,v,h)=>{const r=Array(Math.max(...GCOL)+1).fill('');r[0]=n;GL.forEach((k,i)=>r[GCOL[i]]=v(k));r[22]=v('Theme');r[35]=h?'Align Checked':'';r[36]=h?'Align Bunkers':'';return r};
@@ -175,7 +175,7 @@ function courseSettings(j){const v={},unk={},n=x=>typeof x=='number'?x:null,r1=x
  if(n(j.greenSpeed)!=null&&j.greenSpeed>=0)v['Green Speed']=(3+7.47*j.greenSpeed).toFixed(1);
  GSIZE.forEach(([lab,k])=>{const x=n(j[k]);if(x>0){const y=x/0.9144*(lab=='Fairway Width'?2:1);v[lab]=lab=='Tee Box Size'?y.toFixed(1):String(Math.round(y))}});  // as the game's menus show them (owner's Tropical Juney screenshots, Dec 8 2026): fairway = twice the file's radius; whole yards except the tee box
  if(n(j.fairwayEnd)!=null)v['Fairway End']=String(Math.round(j.fairwayEnd));if(n(j.hazardGreenCount)!=null)v['Green Bunkers']=String(Math.round(j.hazardGreenCount*10));
- if(j.teeTexture===0)v['Tee Texture']='0';{const names=Object.keys(GTCOL),n=Math.max(0,...(j.holes3||[]).map(h=>(h.tees||[]).length));(j.teeColours||[]).slice(0,n).forEach((x,i)=>{if(names[x])v[TSETS[i]]=names[x]})}
+ {const t=n(j.teeTexture);if(t!=null&&(t==0||(t>=8&&t<=77))){const p=Math.max(0,t-8);v['Tee Shape']=`Page ${Math.floor(p/15)+1}, #${p%15+1}`}}  /* Tee Shape = file teeTexture (brush 8-77, 15 a page; owner's test Dec 8 2026); not the tee texture */{const names=Object.keys(GTCOL),n=Math.max(0,...(j.holes3||[]).map(h=>(h.tees||[]).length));(j.teeColours||[]).slice(0,n).forEach((x,i)=>{if(names[x])v[TSETS[i]]=names[x]})}
  const s2=j.surfaces2||[];for(let i=1;i<=5;i++)if(i<s2.length)v['Path Slot '+i]=s2[i].name||'Theme';
  const SL={7:1,8:2,10:3,12:4,13:5},yd=m=>(m/0.9144).toFixed(1);
  const pts=s=>(s.waypoints||[]).map(q=>q.waypoint||q).filter(q=>q&&q.x!=null);
@@ -232,8 +232,9 @@ function gwire(c){const base=gbase(c),box=$('vg');
   o.textContent=bad.length?'✗ '+bad.join(' · '):''}
  function mark(){const m=gstore.get()[c.s]||{},n=Object.keys(m).length;box.querySelectorAll('[data-k]').forEach(i=>i.classList.toggle('ed',i.dataset.k in m));$('grs').hidden=!n;$('gst').textContent=n?`${n} ${n==1?'change':'changes'} saved in this browser`:'';pcheck();
   box.querySelectorAll('.tsw').forEach(s=>{const x=s.nextElementSibling;if(x)s.style.background=GTCOL[x.value]||'transparent'});$('pgame').innerHTML=gprint(c)}
- box.oninput=e=>{const k=e.target.dataset.k;if(!k)return;const all=gstore.get(),m=all[c.s]||{},v=e.target.value.trim();
-  if(v===String(base[k]??''))delete m[k];else m[k]=v;if(Object.keys(m).length)all[c.s]=m;else delete all[c.s];gstore.set(all);mark()};
+ box.oninput=e=>{const k0=e.target.dataset.k;if(!k0)return;const all=gstore.get(),m=all[c.s]||{},v=e.target.value.trim();
+  const p={'Green Texture':'Tee Texture','Tee Texture':'Green Texture'}[k0];if(p){const o=box.querySelector(`[data-k="${p}"]`);if(o)o.value=e.target.value}  // green and tee texture are one game setting
+  (p?[k0,p]:[k0]).forEach(k=>{if(v===String(base[k]??''))delete m[k];else m[k]=v});if(Object.keys(m).length)all[c.s]=m;else delete all[c.s];gstore.set(all);mark()};
  $('grs').onclick=()=>{if(!confirm('Put this course back to the saved 2K25 settings? Your changes here will be removed.'))return;const all=gstore.get();delete all[c.s];gstore.set(all);box.querySelectorAll('[data-k]').forEach(i=>i.value=String(base[i.dataset.k]??''));mark()};
  // Read course: the newest file named for this course in the linked Courses folder (a choice list, newest first), else a
  // file window. Boxes that already differ: Replace all / Only fill empty boxes / Cancel.
