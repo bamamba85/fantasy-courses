@@ -310,8 +310,10 @@ async function kit(){
  if(!slug||!/^[a-z0-9-]+$/.test(slug)){K.innerHTML='<p>Choose a course from the <a href="index.html">course list</a>.</p>';return}
  let c;try{c=await fetch(`data/c/${slug}.json`).then(r=>{if(!r.ok)throw 0;return r.json()})}catch{K.innerHTML='<p>That course was not found. Go back to the <a href="index.html">course list</a>.</p>';return}
  document.title=c.n+' · Fantasy Course Workshop';
- // a real course (owner, Dec 8 2026: tag "Real course · non-LIDAR") isn't a "not real place": the footer says so instead
- if((c.tags||[]).some(t=>/^real course/i.test(t))&&$('fkind'))$('fkind').textContent='Real Course · non-LIDAR.';
+ // a real course (owner, Dec 8 2026: tag "Real course") isn't a "not real place": the footer says so instead.
+ // Dec 9 2026 (owner): the footer follows the tag: "Real course · LIDAR" -> "Real Course · LIDAR."; plain "Real course" -> non-LIDAR.
+ {const rt=(c.tags||[]).find(t=>/^real course/i.test(t));
+  if(rt&&$('fkind'))$('fkind').textContent=/lidar/i.test(rt)&&!/non-lidar/i.test(rt)?'Real Course · LIDAR.':'Real Course · non-LIDAR.';}
  const PC=!matchMedia('(hover:none)').matches;
  const pic=c.bp?`<a class="pic" id="pba" href="img/builds/${c.s}.jpg"><img id="pbi" src="img/builds/${c.s}.jpg" width="${c.bp.w[0]}" height="${c.bp.w[1]}" alt="Top-down picture of the PGA Tour 2K25 build of ${esc(c.n)}"></a>`:'<div class="none">No picture of this build yet.</div>';
  const card=c.sc?`<a class="pic" id="psa" href="img/scorecards/${c.s}.jpg"><img id="psi" src="img/scorecards/${c.s}.jpg" alt="Printable scorecard of ${esc(c.n)}" loading="lazy"></a>`:'<div class="none">No printable scorecard yet.</div>';
