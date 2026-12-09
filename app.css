@@ -96,6 +96,20 @@ input,select,textarea{border:1px solid #93A69B;background:#fff;border-radius:var
 .gp select{width:150px;flex:none;min-height:44px;padding:4px 8px;background:#0B231E;border:1px solid #3F5F56;border-radius:6px;color:#fff;font:700 16px var(--ui);text-align:right}.gp select option{color:#12302A;background:#fff}
 #gk[hidden]{display:none}.gp input::-webkit-inner-spin-button,.gp input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.gp.th input{width:150px}
 .gp :is(input,select):focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+/* Dec 8 2026: copied from the guide's app.css with its Game tab (Read course row, tee set swatches, Lighting, Paths, n/a boxes) */
+.grq{margin:-4px 0 12px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--sand);border-radius:6px;background:var(--panel);font-size:14px;overflow-wrap:anywhere}.grq[hidden]{display:none}
+.grq .grqb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.grq .grql{display:flex;flex-direction:column;gap:2px;margin-top:6px}.grq .grql label{display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 6px;border-radius:5px;cursor:pointer}
+.grq .grql label:hover{background:rgba(0,0,0,.05)}.grq .grql input{width:18px;height:18px;flex:none}.grq .grqn{font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--sand);color:#12302A}@media print{.grq{display:none}}
+.gp .tsw{width:30px;height:30px;flex:none;margin-left:auto;margin-right:-4px;border-radius:5px;border:2px solid #3F5F56}
+.gp.li{--ac:#F2D98A}.gp.pa{--ac:#C9C2B6}
+.gp .pt{width:100%;border-collapse:collapse;margin:6px 0 2px;background:none}.gp .pt :is(th,td){background:none;position:static}.gp .pt th{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#B9CCC3;text-align:center;padding:4px 2px}
+.gp .pt tbody th{text-align:left;padding-left:0}.gp .pt td{padding:3px 2px;text-align:center;border-top:1px solid #2E4C44}.gp .pt tbody th{border-top:1px solid #2E4C44}
+.gp .pt :is(input,select){width:100%;min-width:44px;max-width:64px;min-height:40px;padding:2px 6px;font-size:16px;text-align:center}.gp .pt input{padding:2px 1px}.gp .pt select{appearance:none;-webkit-appearance:none;text-align-last:center}
+.gp .pt tr.bad :is(input,select){border-color:#F08C7A}.gp .pchk{margin:6px 0 0;font-size:13px;font-weight:700;color:#F5A291}.gp .pchk:empty{display:none}.gp .pnote{margin:6px 0 4px;font-size:12px;line-height:1.4;color:#9FB5AB}.gp .pother{margin:6px 0 0;font-size:12px;line-height:1.4;color:#C9D6CF}.gp .pmore{background:none;border:0;padding:0;font:inherit;font-weight:700;color:#F2C14E;text-decoration:underline;cursor:pointer}
+@media print{.gp .pnote{color:#333}.gp .pchk{color:#900}}
+.gp output{width:150px;flex:none;min-height:44px;display:flex;align-items:center;justify-content:flex-end;padding:4px 10px;border:1px dashed #3F5F56;border-radius:6px;color:#DDE6E1;font:700 17px var(--ui);font-variant-numeric:tabular-nums}
+@media print{.gp output{border:0;color:#000}}
 .bp{margin:0 0 14px}.bp a{display:block;text-align:center}.bp img{display:inline-block;width:auto;max-width:100%;height:auto;max-height:78vh;vertical-align:top;border-radius:10px;border:1px solid var(--line);background:#cfd8cc}.bp figcaption{font-size:14px;color:var(--soft);margin-top:6px}
 .bpsw{display:flex;margin:0 0 8px}.bpsw button{flex:1;min-height:40px;padding:6px 10px;font:600 15px var(--ui);border:1px solid var(--fairway-dk);background:#fff;color:var(--fairway-dk);cursor:pointer}.bpsw button:first-child{border-radius:var(--r) 0 0 var(--r)}.bpsw button:last-child{border-radius:0 var(--r) var(--r) 0;border-left:0}.bpsw button.on{background:var(--fairway-dk);color:#fff}
 @media print{.bp{display:none}}
@@ -236,6 +250,7 @@ footer{padding:20px 24px;color:var(--soft);font-size:14px;border-top:1px solid v
 /* Game tab boxes: same dark panels, in navy */
 .gp{color:#EEF4F9}.gp div{border-bottom-color:#2B4A63}.gp label{color:#B9CDDA}
 .gp input,.gp select{background:#0B1E2E;border-color:#3E5D75}.gp select option{color:#13314A}
+.gp .pt th{color:#B9CDDA}.gp .pt td,.gp .pt tbody th{border-top-color:#2B4A63}.gp output,.gp .tsw{border-color:#3E5D75}
 .bpsw button{border-color:var(--fairway-dk);color:var(--fairway-dk)}.bpsw button.on{background:var(--fairway-dk);color:#fff}
 @media(max-width:600px){.kit .vt button[aria-pressed=true]{background:color-mix(in srgb,var(--sky) 40%,var(--panel))}}
 /* home page: picture gallery on the left in place of the guide's map */
