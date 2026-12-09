@@ -273,3 +273,5 @@ footer{padding:20px 24px;color:var(--soft);font-size:14px;border-top:1px solid v
 @media(max-width:600px){.phg{grid-template-columns:1fr}}
 .bpzn{position:absolute;top:50%;z-index:1;width:52px;height:64px;margin-top:-32px;border:2px solid #fff;border-radius:10px;background:rgba(0,0,0,.5);color:#fff;font:600 40px/1 var(--ui);cursor:pointer}
 .bpzn.prev{left:12px}.bpzn.next{right:12px}.bpzn[hidden]{display:none}
+/* Dec 8 2026: size and Tee Shape boxes are always typeable; a faint n/a shows when there's no value */
+.gp input::placeholder{color:#7F97A6;opacity:1}
