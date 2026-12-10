@@ -122,7 +122,7 @@ function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k
  <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button>${PC&&'DecompressionStream' in window?`<button type="button" class="btn" id="grc" title="Fill the boxes from this course's 2K25 file (.course)">Read course</button>${canDir?'<button type="button" class="btn" id="gcf"></button>':''}`:''}<button type="button" class="btn" id="grs" hidden>Undo my edits</button><span id="gst" role="status"></span></div>
  <div class="grq" id="grq" role="status" hidden></div>
  <div class="gc"><div>${col(['th','fw','gr','tm'])}</div><div>${col(['ro','bu','te','li','pa'])}</div></div>
- <p class="gn">${g.set&&g.set.length?`Settings from the 2K25 course designer${g.src?`, read from ${esc(g.src[0])} (saved ${fday(g.src[1])}) and your workbook`:''}. Textures are the slot numbers in each picker.`:'No 2K25 settings recorded yet. Type yours in.'} Changes save in this browser only. The CSV row lines up with your Details 25 sheet, so it pastes straight in.</p>`}
+ <p class="gn">${g.set&&g.set.length?`Settings from the 2K25 course designer${g.src?`, read from ${esc(g.src[0])} (saved ${fday(g.src[1])}) and your own settings`:''}. Textures are the slot numbers in each picker.`:'No 2K25 settings recorded yet. Type yours in.'} Changes save in this browser only; to keep them, change them in your Access database or tell Claude. The CSV row has every value on one line.</p>`}
 const GPRINT=[...GS.filter(s=>s[1]!='pa').map(s=>[s[0],gfields(s).map(k=>[k=='Theme'?'':glab(k),k])]),
  ['Slots',[1,2,3,4,5].map(i=>[CIRC[i],'Path Slot '+i])],['Paths',PKINDS.map(([k,s])=>[s,'='+k])]];
 // ---- Read course (copied from the guide): open a .course and turn its designer settings into Game tab values ----
@@ -221,7 +221,7 @@ function gprint(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{};let
    const own=ks.some(q=>q in mine);if(own)ed=true;return esc(`${raw(ks[0])||'?'}/${raw(ks[1])||'–'} ${cs(raw(ks[2]))||'?'}/${cs(raw(ks[3]))||'–'}`)+(own?'<sup>✱</sup>':'')}
   const x=raw(k);if(!x)return '<span class="blank"></span>';const own=k in mine;if(own)ed=true;return esc(x)+(own?'<sup>✱</sup>':'')};
  const rows=GPRINT.map(([t,fs])=>`<dt>${t}</dt><dd>${fs.map(([l,k])=>`<span>${l?esc(l)+' ':''}<b>${v(k)}</b></span>`).join('')}</dd>`).join('');
- return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in your workbook</p>':''}`}
+ return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in the guide</p>':''}`}
 function gwire(c){const base=gbase(c),box=$('vg');
  // Time of Day must be 12:00 PM to publish; an edge (secondary) surface must be in a lower slot than its path
  function pcheck(){const l=$('lchk'),t=box.querySelector('[data-k="Light Time"]');
