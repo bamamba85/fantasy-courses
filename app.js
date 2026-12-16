@@ -320,24 +320,42 @@ async function kit(){
  // his in-game snapshots (Course Pictures\<name>\, fantasy_build.py), cover first; tap one for the full-screen viewer
  const PH=(c.ph||[]).map((p,i)=>[`img/photos/${c.s}/${p.f}`,`${c.n}: in-game picture ${i+1} of ${c.ph.length}`,p]);
  const photos=PH.length?`<div class="phg">${PH.map(([src,alt,p],i)=>`<a class="pic" href="${src}" data-i="${i}"><img src="${src}" width="${p.w[0]}" height="${p.w[1]}" alt="${esc(alt)}" loading="lazy"></a>`).join('')}</div>`:'';
- // a course built on his PS5 (pf): no course file a PC can read, so photos and game settings only; it opens on Photos
- const nofile=!c.bp&&!c.sc&&!c.holes.length,first=nofile&&PH.length?'p':'b';
+ // a course built on his PS5 (pf): no course file a PC can read, so no build picture or printable card; it opens on
+ // Photos. Since Dec 15 2026 (owner) its holes, pars and yards come from his screenshot of the game's scorecard.
+ const nofile=!c.bp&&!c.sc,first=nofile&&PH.length?'p':'b';
  const about=[['Status',esc(c.st)],['Built on',c.pf?esc(c.pf):''],['Published',day(c.d)],['Holes',c.h&&`${c.h}, par ${c.p}`],['Length',c.y&&`${fmt(c.y)} yards from the ${esc(c.tees[0]||'back')} tees`],['Tees',c.tees.map((t,i)=>tlab(c.tc[i],t)+' '+esc(t)).reverse().join(' ')],['Designer in 2K25',esc(c.au)],['Name in 2K25',c.gn!=c.n?esc(c.gn):''],['Tags',(c.tags||[]).map(t=>`<span class="tagc">${esc(t)}</span>`).join('')]].filter(x=>x[1]);
  K.innerHTML=`<a class="back" href="index.html">← Back to courses</a><p class="crumb"><a href="index.html">All courses</a> / ${kind(c)}</p><h1>${esc(c.n)}</h1>
- <p class="sum">${c.pf&&!c.h?`Built in PGA Tour 2K25 on ${esc(c.pf)}. Its course file stays on the console, so there's no course picture, hole list or scorecard here yet: just pictures from the game and its designer settings.`:`${[kind(c),c.p?'par '+c.p:'',c.y?fmt(c.y)+' yards':''].filter(Boolean).join(', ')}${c.au?`. Designed in PGA Tour 2K25 by ${esc(c.au)}`:''}.`}</p>
+ <p class="sum">${c.pf&&!c.h?`Built in PGA Tour 2K25 on ${esc(c.pf)}. Its course file stays on the console, so there's no course picture, hole list or scorecard here yet: just pictures from the game and its designer settings.`:`${[kind(c),c.p?'par '+c.p:'',c.y?fmt(c.y)+' yards':''].filter(Boolean).join(', ')}${c.au?`. Designed in PGA Tour 2K25 by ${esc(c.au)}`:''}${c.pf?`. Built in PGA Tour 2K25 on ${esc(c.pf)}; its course file stays on the console, so there's no course picture or printable scorecard`:''}.`}</p>
  <div class="acts"><button class="btn go" onclick="print()">Print build sheet</button>${PC?sclink(c,'btn','Download scorecard'):''}</div>
- <div class="lead"><figure class="view"><div class="vt">${nofile&&PH.length?'':`<button aria-pressed="${first=='b'}" data-v="b">Your 2K25 build</button>`}${PH.length?`<button aria-pressed="${first=='p'}" data-v="p">Photos</button>`:''}${nofile?'':'<button aria-pressed="false" data-v="s">Scorecard</button>'}<button aria-pressed="false" data-v="g">Game</button></div>
- <div id="vb"${first=='b'?'':' hidden'}>${pic}</div><div id="vp"${first=='p'?'':' hidden'}>${photos}</div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
+ <div class="lead"><figure class="view"><div class="vt">${nofile&&PH.length?'':`<button aria-pressed="${first=='b'}" data-v="b">Your 2K25 build</button>`}${PH.length?`<button aria-pressed="${first=='p'}" data-v="p">Photos</button>`:''}${c.vid?'<button aria-pressed="false" data-v="v">Video</button>':''}${nofile?'':'<button aria-pressed="false" data-v="s">Scorecard</button>'}<button aria-pressed="false" data-v="g">Game</button></div>
+ <div id="vb"${first=='b'?'':' hidden'}>${pic}</div><div id="vp"${first=='p'?'':' hidden'}>${photos}</div><div id="vv" hidden></div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
  <figcaption id="vc">${c.bp?`Built in PGA Tour 2K25 · <b>${esc(c.bp.n)}</b>${c.d?' · '+day(c.d):''}. Tap the picture to open it full size.`:''}</figcaption></figure>
  <aside class="rail"><h2>About this course</h2><ul class="about">${about.map(([k,v])=>`<li><b>${k}</b>${v}</li>`).join('')}</ul>
  ${c.notes?`<h2>Notes</h2><p class="desc">${esc(c.notes)}</p>`:''}</aside></div>
  <section class="printonly pgame" id="pgame">${gprint(c)}</section><section class="printonly pnotes"><h2>Notes:</h2><div class="pnl"></div></section>
  ${c.desc?`<section class="sec"><h2>The course</h2><p class="desc">${esc(c.desc)}</p></section>`:''}
- ${nofile?'':`<section class="sec" id="card"><h2>Scorecard</h2><p class="muted">Yardages from the game's own card. ${sclink(c,'','Download the printable scorecard (PDF)')}</p>${scorecard(c)}</section>`}`;
- const caps={b:c.bp?$('vc').innerHTML:'',p:PH.length?`${PH.length} pictures from the game. Tap one to open it full size, then use the arrows to step through them.`:'',s:c.sc?'Printable scorecard, 11 by 5.5 inches. Tap it to open it full size.':'',g:''};
+ ${c.holes.length?`<section class="sec" id="card"><h2>Scorecard</h2><p class="muted">${c.pf?"Pars and yardages from the game's own scorecard.":"Yardages from the game's own card."} ${sclink(c,'','Download the printable scorecard (PDF)')}</p>${scorecard(c)}</section>`:''}`;
+ const caps={b:c.bp?$('vc').innerHTML:'',p:PH.length?`${PH.length} pictures from the game. Tap one to open it full size, then use the arrows to step through them.`:'',s:c.sc?'Printable scorecard, 11 by 5.5 inches. Tap it to open it full size.':'',g:'',
+  v:`${esc(c.n)} showcase · plays from YouTube.`};
  $('vc').innerHTML=caps[first];$('vc').hidden=!caps[first];
+ // Video tab (owner, Dec 15 2026): his showcase from YouTube in a framed 16:9 window, YouTube's privacy mode
+ // (youtube-nocookie.com). The player is put in only when the tab is opened and taken out on any other tab, so it never
+ // loads or keeps playing behind the photos.
+ // Our own Full screen button (Dec 15 2026, owner: YouTube's button did nothing in the Claude app's browser pane, which
+ // ignores every full-screen request): asks for real full screen; if that's refused or gets no answer in 0.4 s, the
+ // frame fills the window instead (× , Esc or Back close it). The player is never moved, so it keeps playing.
+ const vbig=on=>{const f=document.querySelector('#vv .vframe');if(!f)return;f.classList.toggle('vbig',on);document.body.classList.toggle('vbigon',on);
+  if(on)history.pushState({vbig:1},'');else if(history.state&&history.state.vbig)history.back()};
+ const vfull=()=>{const f=document.querySelector('#vv .vframe');if(!f)return;let done=false;
+  const ok=()=>{done=true};document.addEventListener('fullscreenchange',ok,{once:true});
+  try{const p=f.requestFullscreen&&f.requestFullscreen();if(p&&p.catch)p.catch(()=>{if(!done){done=true;vbig(true)}})}catch(e){}
+  setTimeout(()=>{if(!done&&!document.fullscreenElement){done=true;vbig(true)}},400)};
+ const vid=on=>{const v=$('vv');if(!v)return;if(!on&&document.querySelector('#vv .vbig'))vbig(false);v.innerHTML=on&&c.vid?`<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.vid)}?rel=0&amp;modestbranding=1" title="${esc(c.n)} showcase video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="vx" type="button" aria-label="Close full screen">×</button></div><button class="btn vfs" type="button">⛶ Full screen</button>`:'';
+  if(on){v.querySelector('.vfs').onclick=vfull;v.querySelector('.vx').onclick=()=>vbig(false)}};
+ if(!window._vbigWired){window._vbigWired=1;addEventListener('keydown',e=>{if(e.key=='Escape'&&document.querySelector('.vbig'))vbig(false)});
+  addEventListener('popstate',()=>{const f=document.querySelector('.vbig');if(f){f.classList.remove('vbig');document.body.classList.remove('vbigon')}})}
  K.querySelector('.vt').onclick=e=>{const b=e.target.closest('button');if(!b)return;K.querySelectorAll('.vt button').forEach(x=>x.setAttribute('aria-pressed',x==b));
-  $('vb').hidden=b.dataset.v!='b';$('vp').hidden=b.dataset.v!='p';$('vs').hidden=b.dataset.v!='s';$('vg').hidden=b.dataset.v!='g';$('vc').innerHTML=caps[b.dataset.v];$('vc').hidden=!caps[b.dataset.v]};
+  $('vb').hidden=b.dataset.v!='b';$('vp').hidden=b.dataset.v!='p';$('vv').hidden=b.dataset.v!='v';vid(b.dataset.v=='v');$('vs').hidden=b.dataset.v!='s';$('vg').hidden=b.dataset.v!='g';$('vc').innerHTML=caps[b.dataset.v];$('vc').hidden=!caps[b.dataset.v]};
  $('vp').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const i=+a.dataset.i;bigpic(PH[i][0],PH[i][1],a,PH,i)};
  for(const [a,i] of [['pba','pbi'],['psa','psi']])if($(a))$(a).onclick=e=>{e.preventDefault();bigpic($(i).getAttribute('src'),$(i).alt,$(a))};
  gwire(c)}

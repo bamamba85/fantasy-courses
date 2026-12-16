@@ -278,3 +278,15 @@ footer{padding:20px 24px;color:var(--soft);font-size:14px;border-top:1px solid v
 
 /* Dec 9 2026 (owner): footer line centred on PC only (phones keep it left) */
 @media(hover:hover) and (min-width:561px){footer{text-align:center}}
+
+/* Dec 15 2026 (owner): Video tab, his showcase from YouTube in a frame like the photos'; 16:9 at any width */
+.vframe{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;border:1px solid var(--line);overflow:hidden;background:#000}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+@media print{#vv{display:none!important}}
+/* our Full screen button; where the browser won't do real full screen, the frame fills the window (.vbig) */
+#vv .vfs{margin-top:8px}
+.vframe .vx{display:none}
+.vframe.vbig{position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0}
+.vframe.vbig .vx{display:block;position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border:2px solid #fff;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:600 28px/1 var(--ui);cursor:pointer}
+.vframe:fullscreen{border:0;border-radius:0}
+body.vbigon{overflow:hidden}
