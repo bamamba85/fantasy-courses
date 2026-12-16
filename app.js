@@ -154,12 +154,17 @@ function courseSettings(j){const v={},unk={},n=x=>typeof x=='number'?x:null,r1=x
  if(j.waterLevel===0)v['Terrain Water']='0';if(!j.hillsHeight)v['Terrain Hills']='0';
  const t=n(j.treeOptions?.density);if(t!=null)v['Terrain Trees']=String(Math.round(t/200));
  [['Terrain Plants','plantDensity'],['Terrain Grass','detailDensity'],['Terrain Rocks','rockDensity']].forEach(([lab,k])=>{if(n(j[k])!=null)v[lab]=String(Math.round(j[k]*100))});
- if(Number.isInteger(j.flagSet)&&j.flagSet>=0&&j.flagSet<15)v['Green Flag']=String(j.flagSet+1);
- if(Number.isInteger(j.teeType)&&j.teeType>=0&&j.teeType<28)v['Tee Marker']=String(j.teeType+1);
+ // Dec 15 2026: the file stores the place in the game's FULL flag / tee-marker list (hidden ones included); picker number =
+ // shown items up to it (Build Kit data/2k25_flags_tees.json). Hidden ones (not in his picker) stay blank.
+ const FLAGF=[0,1,2,3,4,5,6,7,8,9,12,13,14,15,16],TEEF=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,26,28,29,30,33,34,35];
+ if(FLAGF.includes(j.flagSet))v['Green Flag']=String(FLAGF.indexOf(j.flagSet)+1);
+ if(TEEF.includes(j.teeType))v['Tee Marker']=String(TEEF.indexOf(j.teeType)+1);
  if(Number.isInteger(j.backdrop)&&j.backdrop>=0)v.Backdrop=String(j.backdrop+1);
  const m=CMASK[`${j.bunkerBrushMaskFairwayGreen},${j.bunkerSplineMaskFairwayGreen}`];if(m)v['Bunker Mask']=m;
  const b=j.bunkerSettings2||{},rb=b.regularBunkerDepressionSettings||{};
  if(typeof b.highResStamping=='boolean')v['Bunker High-Res Stamping']=b.highResStamping?'On':'Off';
+ // Default Pot Bunker is saved as bunkerSettings2.flatFloor (Dec 15 2026, his Oak Tree National / East)
+ if(typeof b.flatFloor=='boolean')v['Bunker Default Pot']=b.flatFloor?'On':'Off';
  if(n(rb.baseDepth)!=null)v['Bunker Base Depth']=r1(rb.baseDepth*39.3700787);if(n(rb.lipDepth)!=null)v['Bunker Lip Depth']=r1(rb.lipDepth*39.3700787);
  if(n(rb.lipStart)!=null)v['Bunker Lip Start']=String(Math.round(rb.lipStart*100));if(n(rb.lipSteepness)!=null)v['Bunker Lip Steepness']=String(Math.round(rb.lipSteepness*100));
  const tw=n(j.teeMarkerWidth);if(tw!=null){const w=[[3.048,'Very Narrow'],[3.9624,'Narrow'],[4.572,'Standard'],[6.096,'Wide']].sort((a,b)=>Math.abs(a[0]-tw)-Math.abs(b[0]-tw))[0];if(Math.abs(w[0]-tw)<0.05)v['Tee Marker Width']=w[1]}
