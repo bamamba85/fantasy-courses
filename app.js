@@ -118,7 +118,12 @@ function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k
   ${pother(val('Path Other'))}<p class="pchk" id="pchk" role="status"></p><p class="pnote" data-more hidden>Widths in yards. Named by size, whatever the slot: lines 10 yd and wider are streets, 4 to 10 roads (under 60 m with a free end: driveways), 2.5 to 4 cart paths, narrower sidewalks; filled areas are parking, unless a road runs into them (cul-de-sacs). Standard: sidewalk 2.0 / 2.5, cart path 3.0 / 3.3, driveway 6.0 / none (7.0 for house #118, the two-car brick), road 5.0 / 5.5, parking 2.0 / 2.5. Each row shows the most used setting. ① sits on top of everything, ⑤ under everything, so an edge goes in a lower slot than its path.</p>`;
  const panel=s=>`<section class="gp ${s[1]}"><h3>${s[0]}</h3>${gfields(s).map(field).join('')}${ptab(s[1])}</section>`;
  const col=ks=>GS.filter(s=>ks.includes(s[1])).map(panel).join('');
- return `<div class="gh"><h2>PGA Tour 2K25</h2><span>${pub}</span></div>
+ // a real course built from LIDAR (owner, Dec 16 2026, Moundbuilders): his build from above with the Oklahoma guide's
+ // switch to the USGS aerial of the same ground (fantasy_build.py `ba`); tapping the picture opens it full size
+ const bp=c.bp,fig=bp&&c.ba?`<figure class="bp"><div class="bpsw" role="group" aria-label="Picture"><button type="button" class="on" aria-pressed="true" data-i="img/builds/${c.s}.jpg">Your 2K25 build</button><button type="button" aria-pressed="false" data-i="img/builds/${c.s}-a.jpg">Real course (USGS aerial)</button></div>
+ <a id="gbpa" href="img/builds/${c.s}.jpg"><img id="gbpi" src="img/builds/${c.s}.jpg" width="${bp.w[0]}" height="${bp.w[1]}" alt="Top-down picture of the PGA Tour 2K25 build of ${esc(c.n)}" loading="lazy"></a>
+ <figcaption>Built in PGA Tour 2K25 by Bamamba85 · <b>${esc(bp.n)}</b>. Tap the picture to open it full size.</figcaption></figure>`:'';
+ return `<div class="gh"><h2>PGA Tour 2K25</h2><span>${pub}</span></div>${fig}
  <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button>${PC&&'DecompressionStream' in window?`<button type="button" class="btn" id="grc" title="Fill the boxes from this course's 2K25 file (.course)">Read course</button>${canDir?'<button type="button" class="btn" id="gcf"></button>':''}`:''}<button type="button" class="btn" id="grs" hidden>Undo my edits</button><span id="gst" role="status"></span></div>
  <div class="grq" id="grq" role="status" hidden></div>
  <div class="gc"><div>${col(['th','fw','gr','tm'])}</div><div>${col(['ro','bu','te','li','pa'])}</div></div>
@@ -228,6 +233,9 @@ function gprint(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{};let
  const rows=GPRINT.map(([t,fs])=>`<dt>${t}</dt><dd>${fs.map(([l,k])=>`<span>${l?esc(l)+' ':''}<b>${v(k)}</b></span>`).join('')}</dd>`).join('');
  return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in the guide</p>':''}`}
 function gwire(c){const base=gbase(c),box=$('vg');
+ box.querySelectorAll('.bpsw button').forEach(b=>b.onclick=()=>{box.querySelectorAll('.bpsw button').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});$('gbpi').src=$('gbpa').href=b.dataset.i;
+  $('gbpi').alt=b.dataset.i.endsWith('-a.jpg')?`USGS aerial photo of ${c.n}, same ground as the build picture`:`Top-down picture of the PGA Tour 2K25 build of ${c.n}`});
+ if($('gbpa'))$('gbpa').onclick=e=>{e.preventDefault();bigpic($('gbpi').getAttribute('src'),$('gbpi').alt,$('gbpa'))};
  // Time of Day must be 12:00 PM to publish; an edge (secondary) surface must be in a lower slot than its path
  function pcheck(){const l=$('lchk'),t=box.querySelector('[data-k="Light Time"]');
   if(l)l.textContent=t&&t.value.trim()&&t.value.trim().toUpperCase()!='12:00 PM'?`✗ Not 12:00 PM: set Time of Day to 12:00 before publishing (Publish Check)`:'';
