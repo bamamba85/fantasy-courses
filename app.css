@@ -292,3 +292,7 @@ footer{padding:20px 24px;color:var(--soft);font-size:14px;border-top:1px solid v
 .vframe.vbig .vx{display:block;position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border:2px solid #fff;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:600 28px/1 var(--ui);cursor:pointer}
 .vframe:fullscreen{border:0;border-radius:0}
 body.vbigon{overflow:hidden}
+/* "50 (default)" tag inside a Game tab box (owner, Dec 17 2026); gone once the box is changed */
+.gp .dft{display:none}.gp div.df{position:relative}.gp div.df input{padding-right:78px}
+.gp div.df .dft{display:block;position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:13px;color:#A9BDB4}
+.pg .pdf{font-size:11px;font-weight:400;font-style:normal}
