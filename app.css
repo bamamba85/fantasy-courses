@@ -296,3 +296,10 @@ body.vbigon{overflow:hidden}
 .gp .dft{display:none}.gp div.df{position:relative}.gp div.df input{padding-right:78px}
 .gp div.df .dft{display:block;position:absolute;right:11px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:13px;color:#A9BDB4}
 .pg .pdf{font-size:11px;font-weight:400;font-style:normal}
+
+/* build sheet back on one page (Dec 22 2026): the settings had outgrown the space under the picture. Tighter settings text, and
+   the picture gives up height when it must (never under 2.6 in) instead of pushing the settings to a second page */
+@media print{.pg{font-size:11.5px;gap:3px 8px;grid-template-columns:64px 1fr}.pg dd{gap:1px 14px}.pg b{font-size:12px}.pg .pdf{font-size:10px}.pg .blank{width:32px;height:10px}
+.pgame{padding:6px 10px 7px;margin-top:8px}.pgame h2{font-size:16px}.pgame .pgpub,.pgame .pgtgc{margin-bottom:3px;font-size:11px}.pgame .pgnote{margin-top:3px}
+.kit>.lead{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.lead>.view{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.view>*{flex:none}
+.view>img,.view>#vb:has(img){flex:0 1 auto;min-height:2.6in;object-fit:contain}.kit>.lead,.lead>.view{width:100%;max-width:none}.view>#vb:not([hidden]){display:flex!important;flex-direction:column}#vb>a{flex:0 1 auto;min-height:0;display:flex;justify-content:center}#vb img{min-height:0;object-fit:contain}}
