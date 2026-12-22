@@ -317,6 +317,27 @@ function bigpic(src,alt,back,list,at){let v=$('bpz');
  v._list=list||null;v._i=at||0;v.querySelectorAll('.bpzn').forEach(b=>b.hidden=!list||list.length<2);
  v.hidden=false;document.body.classList.add('bpzon');history.pushState({bpz:1},'');v.querySelector('.bpzx').focus()}
 
+// ---- pictures with Add / Delete (owner, Dec 22 2026: "only mine with way to add/delete", "on fantasy" too; the same code in both
+// sites' app.js). The buttons show only on his PC's local server (Build Kit\\fresh_server.py + pictures.py); visitors only see pictures.
+async function picsrv(){if(!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return false;
+ try{return (await fetch('pictures/ok',{headers:{'X-OKW':'1'}})).ok}catch{return false}}
+function picwire(box,o){let can=false,arm=-1,tm,busy=false,msg='',v='';
+ const L=()=>o.list().map(([s,a,p])=>[s+v,a,p]);
+ const draw=()=>{const l=L();box.innerHTML=(can?`<div class="pbar"><button type="button" class="btn" data-add${busy?' disabled':''}>Add pictures</button><input type="file" accept="image/*,.heic,.heif" multiple hidden><span role="status">${esc(msg)}</span></div>`:'')
+   +(l.length?`<div class="phg">${l.map(([s,a,p],i)=>`<div class="pitem"><a class="pic" href="${s}" data-i="${i}"><img src="${s}" width="${p.w[0]}" height="${p.w[1]}" alt="${esc(a)}" loading="lazy"></a>${o.cap&&p.n?`<p class="pcap">${esc(p.n)}</p>`:''}${can?`<button type="button" class="btn pdel${arm==i?' sure':''}" data-del="${i}" aria-label="Delete picture ${i+1}"${busy?' disabled':''}>${arm==i?'Click again to delete':'Delete'}</button>`:''}</div>`).join('')}</div>`:can?'<p class="muted">No pictures yet. Add some from your computer.</p>':'')};
+ const send=async(what,n,body)=>{let r,j={};try{r=await fetch(`pictures/${o.slug}/${what}?n=${encodeURIComponent(n)}`,{method:'POST',headers:{'X-OKW':'1'},body});j=await r.json()}catch{throw Error('The local server didn\'t answer. Is its window still open?')}
+  if(!r.ok)throw Error(j.error||'That didn\'t work.');o.set(j.pics);v='?t='+Date.now()};
+ box.onclick=async e=>{const a=e.target.closest('a[data-i]'),d=e.target.closest('[data-del]');
+  if(a){e.preventDefault();const l=L(),i=+a.dataset.i;return bigpic(l[i][0],l[i][1],a,l,i)}
+  if(e.target.closest('[data-add]'))return box.querySelector('input').click();
+  if(!d||busy)return;const i=+d.dataset.del;clearTimeout(tm);
+  if(arm!=i){arm=i;draw();tm=setTimeout(()=>{arm=-1;draw()},4000);return}
+  arm=-1;busy=true;const p=o.list()[i][2];try{await send('delete',o.stem(p),'x');msg='Deleted. The picture itself is kept in the course\'s "Deleted" folder.'}catch(x){msg=x.message}busy=false;draw();o.done&&o.done()};
+ box.onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;busy=true;let ok=0;const bad=[];
+  for(const [i,f] of fs.entries()){msg=`Adding ${i+1} of ${fs.length}…`;draw();try{await send('add',f.name,f);ok++}catch(x){bad.push(x.message)}}
+  busy=false;msg=[ok?`${ok} added.`:'',...bad].filter(Boolean).join(' ');draw();o.done&&o.done()};
+ draw();picsrv().then(x=>{if(x){can=true;o.can&&o.can();draw()}})}
+
 // ---- course page ----
 async function kit(){
  const slug=new URLSearchParams(location.search).get('c'),K=$('kit');
@@ -331,8 +352,7 @@ async function kit(){
  const pic=c.bp?`<a class="pic" id="pba" href="img/builds/${c.s}.jpg"><img id="pbi" src="img/builds/${c.s}.jpg" width="${c.bp.w[0]}" height="${c.bp.w[1]}" alt="Top-down picture of the PGA Tour 2K25 build of ${esc(c.n)}"></a>`:'<div class="none">No picture of this build yet.</div>';
  const card=c.sc?`<a class="pic" id="psa" href="img/scorecards/${c.s}.jpg"><img id="psi" src="img/scorecards/${c.s}.jpg" alt="Printable scorecard of ${esc(c.n)}" loading="lazy"></a>`:'<div class="none">No printable scorecard yet.</div>';
  // his in-game snapshots (Course Pictures\<name>\, fantasy_build.py), cover first; tap one for the full-screen viewer
- const PH=(c.ph||[]).map((p,i)=>[`img/photos/${c.s}/${p.f}`,`${c.n}: in-game picture ${i+1} of ${c.ph.length}`,p]);
- const photos=PH.length?`<div class="phg">${PH.map(([src,alt,p],i)=>`<a class="pic" href="${src}" data-i="${i}"><img src="${src}" width="${p.w[0]}" height="${p.w[1]}" alt="${esc(alt)}" loading="lazy"></a>`).join('')}</div>`:'';
+ const PHL=()=>(c.ph||[]).map((p,i)=>[`img/photos/${c.s}/${p.f}`,`${c.n}: in-game picture ${i+1} of ${c.ph.length}`,p]),PH=PHL();
  // a course built on his PS5 (pf): no course file a PC can read, so no build picture or printable card; it opens on
  // Photos. Since Dec 15 2026 (owner) its holes, pars and yards come from his screenshot of the game's scorecard.
  const nofile=!c.bp&&!c.sc,first=nofile&&PH.length?'p':'b';
@@ -340,15 +360,15 @@ async function kit(){
  K.innerHTML=`<a class="back" href="index.html">← Back to courses</a><p class="crumb"><a href="index.html">All courses</a> / ${kind(c)}</p><h1>${esc(c.n)}</h1>
  <p class="sum">${c.pf&&!c.h?`Built in PGA Tour 2K25 on ${esc(c.pf)}. Its course file stays on the console, so there's no course picture, hole list or scorecard here yet: just pictures from the game and its designer settings.`:`${[kind(c),c.p?'par '+c.p:'',c.y?fmt(c.y)+' yards':''].filter(Boolean).join(', ')}${c.au?`. Designed in PGA Tour 2K25 by ${esc(c.au)}`:''}${c.pf?`. Built in PGA Tour 2K25 on ${esc(c.pf)}; its course file stays on the console, so there's no course picture or printable scorecard`:''}.`}</p>
  <div class="acts"><button class="btn go" onclick="print()">Print build sheet</button>${PC?sclink(c,'btn','Download scorecard'):''}</div>
- <div class="lead"><figure class="view"><div class="vt">${nofile&&PH.length?'':`<button aria-pressed="${first=='b'}" data-v="b">Your 2K25 build</button>`}${PH.length?`<button aria-pressed="${first=='p'}" data-v="p">Photos</button>`:''}${c.vid?'<button aria-pressed="false" data-v="v">Video</button>':''}${nofile?'':'<button aria-pressed="false" data-v="s">Scorecard</button>'}<button aria-pressed="false" data-v="g">Game</button></div>
- <div id="vb"${first=='b'?'':' hidden'}>${pic}</div><div id="vp"${first=='p'?'':' hidden'}>${photos}</div><div id="vv" hidden></div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
+ <div class="lead"><figure class="view"><div class="vt">${nofile&&PH.length?'':`<button aria-pressed="${first=='b'}" data-v="b">Your 2K25 build</button>`}<button aria-pressed="${first=='p'}" data-v="p"${PH.length?'':' hidden'}>Photos</button>${c.vid?'<button aria-pressed="false" data-v="v">Video</button>':''}${nofile?'':'<button aria-pressed="false" data-v="s">Scorecard</button>'}<button aria-pressed="false" data-v="g">Game</button></div>
+ <div id="vb"${first=='b'?'':' hidden'}>${pic}</div><div id="vp"${first=='p'?'':' hidden'}></div><div id="vv" hidden></div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
  <figcaption id="vc">${c.bp?`Built in PGA Tour 2K25 · <b>${esc(c.bp.n)}</b>${c.d?' · '+day(c.d):''}. Tap the picture to open it full size.`:''}</figcaption></figure>
  <aside class="rail"><h2>About this course</h2><ul class="about">${about.map(([k,v])=>`<li><b>${k}</b>${v}</li>`).join('')}</ul>
- ${c.notes?`<h2>Notes</h2><p class="desc">${esc(c.notes)}</p>`:''}</aside></div>
+ ${c.guide?`<h2>The real course</h2><p class="desc"><a href="https://bamamba85.github.io/oklahoma-course-workshop/course.html?c=${c.guide}">Real scorecard, hole map and LIDAR files</a> in the Oklahoma Course Workshop.</p>`:''}${c.notes?`<h2>Notes</h2><p class="desc">${esc(c.notes)}</p>`:''}</aside></div>
  <section class="printonly pgame" id="pgame">${gprint(c)}</section><section class="printonly pnotes"><h2>Notes:</h2><div class="pnl"></div></section>
  ${c.desc?`<section class="sec"><h2>The course</h2><p class="desc">${esc(c.desc)}</p></section>`:''}
  ${c.holes.length?`<section class="sec" id="card"><h2>Scorecard</h2><p class="muted">${c.pf?"Pars and yardages from the game's own scorecard.":"Yardages from the game's own card."} ${sclink(c,'','Download the printable scorecard (PDF)')}</p>${scorecard(c)}</section>`:''}`;
- const caps={b:c.bp?$('vc').innerHTML:'',p:PH.length?`${PH.length} pictures from the game. Tap one to open it full size, then use the arrows to step through them.`:'',s:c.sc?'Printable scorecard, 11 by 5.5 inches. Tap it to open it full size.':'',g:'',
+ const caps={b:c.bp?$('vc').innerHTML:'',get p(){const n=(c.ph||[]).length;return n?`${n} ${n==1?'picture':'pictures'} from the game. Tap one to open it full size${n>1?', then use the arrows to step through them':''}.`:''},s:c.sc?'Printable scorecard, 11 by 5.5 inches. Tap it to open it full size.':'',g:'',
   v:`${esc(c.n)} showcase · plays from YouTube.`};
  $('vc').innerHTML=caps[first];$('vc').hidden=!caps[first];
  // Video tab (owner, Dec 15 2026): his showcase from YouTube in a framed 16:9 window, YouTube's privacy mode
@@ -369,6 +389,6 @@ async function kit(){
   addEventListener('popstate',()=>{const f=document.querySelector('.vbig');if(f){f.classList.remove('vbig');document.body.classList.remove('vbigon')}})}
  K.querySelector('.vt').onclick=e=>{const b=e.target.closest('button');if(!b)return;K.querySelectorAll('.vt button').forEach(x=>x.setAttribute('aria-pressed',x==b));
   $('vb').hidden=b.dataset.v!='b';$('vp').hidden=b.dataset.v!='p';$('vv').hidden=b.dataset.v!='v';vid(b.dataset.v=='v');$('vs').hidden=b.dataset.v!='s';$('vg').hidden=b.dataset.v!='g';$('vc').innerHTML=caps[b.dataset.v];$('vc').hidden=!caps[b.dataset.v]};
- $('vp').onclick=e=>{const a=e.target.closest('a[data-i]');if(!a)return;e.preventDefault();const i=+a.dataset.i;bigpic(PH[i][0],PH[i][1],a,PH,i)};
+ {const tab=K.querySelector('[data-v=p]');picwire($('vp'),{slug:c.s,list:PHL,set:x=>c.ph=x,stem:p=>p.n,can:()=>tab.hidden=false,done:()=>{if(!$('vp').hidden){$('vc').innerHTML=caps.p;$('vc').hidden=!caps.p}}})}
  for(const [a,i] of [['pba','pbi'],['psa','psi']])if($(a))$(a).onclick=e=>{e.preventDefault();bigpic($(i).getAttribute('src'),$(i).alt,$(a))};
  gwire(c)}
