@@ -242,7 +242,7 @@ footer{padding:20px 24px;color:var(--soft);font-size:14px;border-top:1px solid v
 @media(hover:hover) and (pointer:fine){.brand:hover,.top nav a:hover{color:var(--fairway-dk)}}
 .top nav{margin-left:auto}.top nav a{font-weight:600}
 .rows a:focus-visible,.rows a.on,.rows a:active{background:#E1ECF6}
-.tabs{background:#E0EAF3}.tabs button[aria-selected=true]{box-shadow:0 1px 3px #13314A26,0 0 0 1px #13314A14}
+.tabs{grid-template-columns:repeat(3,1fr);background:#E0EAF3}.tabs button[aria-selected=true]{box-shadow:0 1px 3px #13314A26,0 0 0 1px #13314A14}
 .tot,.nines th,.nines td{background:#E1ECF6}
 .vt button[aria-pressed=true]{border-color:var(--fairway)}
 .none{background:#DDE8F1}
@@ -254,8 +254,8 @@ footer{padding:20px 24px;color:var(--soft);font-size:14px;border-top:1px solid v
 .bpsw button{border-color:var(--fairway-dk);color:var(--fairway-dk)}.bpsw button.on{background:var(--fairway-dk);color:#fff}
 @media(max-width:600px){.kit .vt button[aria-pressed=true]{background:color-mix(in srgb,var(--sky) 40%,var(--panel))}}
 /* home page: picture gallery on the left in place of the guide's map */
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:18px 0 8px;overflow:auto;padding:2px}
-.gal a{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);text-decoration:none;color:var(--ink);box-shadow:0 1px 3px #13314A1A}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:18px 0 8px;overflow:auto;padding:2px;grid-auto-rows:max-content}
+.gal a{display:block;min-height:max-content;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);text-decoration:none;color:var(--ink);box-shadow:0 1px 3px #13314A1A}
 .gal img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#cfdce7}
 .gal span{display:block;padding:8px 12px;font:800 20px/1.1 var(--disp)}.gal small{display:block;font:400 13px var(--ui);color:var(--soft);margin-top:2px}
 @media(hover:hover) and (pointer:fine){.gal a:hover{border-color:var(--ink)}}

@@ -12,7 +12,7 @@ function fileout(name,text,type){const a=document.createElement('a');a.href=URL.
 // ---- home page: picture gallery on the left, the course list on the right (the guide's list panel) ----
 async function home(){
  const D=await fetch('data/index.json').then(r=>r.json());
- const T=[['Everything',c=>true],['18 holes',c=>c.h>=18],['9 holes',c=>c.h==9],['Short',c=>c.h&&c.h<9||(c.tags||[]).some(t=>/par 3/i.test(t))]];
+ const T=[['Everything',c=>true],['18 holes',c=>c.h>=18],['9 holes',c=>c.h==9]];
  let tab=0;
  $('tabs').innerHTML=T.map((t,i)=>`<button role="tab" data-i="${i}" aria-selected="${i==0}">${t[0]}<small></small></button>`).join('');
  [...new Set(D.map(c=>c.st).filter(Boolean))].sort().forEach(s=>$('mst').insertAdjacentHTML('beforeend',`<option>${esc(s)}</option>`));
@@ -362,7 +362,7 @@ async function kit(){
  const about=[['Status',esc(c.st)],['Built on',c.pf?esc(c.pf):''],['Published',day(c.d)],['Holes',c.h&&`${c.h}, par ${c.p}`],['Length',c.y&&`${fmt(c.y)} yards from the ${esc(c.tees[0]||'back')} tees`],['Tees',c.tees.map((t,i)=>tlab(c.tc[i],t)+' '+esc(t)).reverse().join(' ')],['Designer in 2K25',esc(c.au)],['Name in 2K25',c.gn!=c.n?esc(c.gn):''],['Tags',(c.tags||[]).map(t=>`<span class="tagc">${esc(t)}</span>`).join('')]].filter(x=>x[1]);
  K.innerHTML=`<a class="back" href="index.html">← Back to courses</a><p class="crumb"><a href="index.html">All courses</a> / ${kind(c)}</p><h1>${esc(c.n)}</h1>
  <p class="sum">${c.pf&&!c.h?`Built in PGA Tour 2K25 on ${esc(c.pf)}. Its course file stays on the console, so there's no course picture, hole list or scorecard here yet: just pictures from the game and its designer settings.`:`${[kind(c),c.p?'par '+c.p:'',c.y?fmt(c.y)+' yards':''].filter(Boolean).join(', ')}${c.au?`. Designed in PGA Tour 2K25 by ${esc(c.au)}`:''}${c.pf?`. Built in PGA Tour 2K25 on ${esc(c.pf)}; its course file stays on the console, so there's no course picture or printable scorecard`:''}.`}</p>
- <div class="acts"><button class="btn go" onclick="print()">Print build sheet</button>${PC?sclink(c,'btn','Download scorecard'):''}</div>
+ <div class="acts"><button class="btn go" onclick="print()">Print build sheet</button><a class="btn" href="https://bamamba85.github.io/oklahoma-course-workshop/compare.html?add=${c.guide||'f:'+c.s}">Compare</a>${PC?sclink(c,'btn','Download scorecard'):''}</div>
  <div class="lead"><figure class="view"><div class="vt">${nofile&&PH.length?'':`<button aria-pressed="${first=='b'}" data-v="b">Your 2K25 build</button>`}<button aria-pressed="${first=='p'}" data-v="p"${PH.length?'':' hidden'}>Photos</button>${c.vid?'<button aria-pressed="false" data-v="v">Video</button>':''}${nofile?'':'<button aria-pressed="false" data-v="s">Scorecard</button>'}<button aria-pressed="false" data-v="g">Game</button></div>
  <div id="vb"${first=='b'?'':' hidden'}>${pic}</div><div id="vp"${first=='p'?'':' hidden'}></div><div id="vv" hidden></div><div id="vs" hidden>${card}</div><div id="vg" hidden role="region" aria-label="PGA Tour 2K25 settings for ${esc(c.n)}">${game(c)}</div>
  <figcaption id="vc">${c.bp?`Built in PGA Tour 2K25 · <b>${esc(c.bp.n)}</b>${c.d?' · '+day(c.d):''}. Tap the picture to open it full size.`:''}</figcaption></figure>
