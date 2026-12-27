@@ -91,7 +91,6 @@ const GPO={fw:['Fairway Width','Fairway Texture','Fairway Mow Width','Fairway Mo
  tm:['Tee Box Size','Tee Shape','Tee Texture','Tee Marker Width','Tee Marker',...TSETS]};
 const gfields=([,k,re])=>GPO[k]||['Theme',...GL].filter(l=>re.test(l)&&l!='Terrain Firmness');
 const glab=l=>GLAB[l]||l.replace(/^(Fairway|Green) Mow/,'Mow').replace('Terrain Water','Water Level').replace(/^(Terrain|Green|Tee) (?!Texture)/,'');
-const gstore={get(){try{return JSON.parse(localStorage.getItem('fcw-game')||'{}')}catch{return {}}},set(v){try{localStorage.setItem('fcw-game',JSON.stringify(v))}catch{}}};
 // the game-generator sizes: n/a unless the file or his sheet has a value
 const GNA=GSIZE.map(x=>x[0]);
 const GDEF={'Green Fringe Width':'50','Bunker Default Pot':'Off'};
@@ -107,7 +106,8 @@ function meterBox(c){const m=c.mt;if(!m||!m.k.length)return '';const mx=Math.max
  <table class="mtt"><tbody>${m.k.map(([k,n,p])=>`<tr><th scope="row">${esc(k)}</th><td>${n?n.toLocaleString():''}${k=='Walls and fences'&&m.l.length?(n?' + lines':'lines'):''}</td><td class="mb"><i style="width:${p/mx*100}%"></i></td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>
  ${m.l.length?`<h4>Walls and fences drawn as lines</h4><table class="mtt"><tbody>${m.l.map(([n,y,q,p])=>`<tr><th scope="row">${esc(n)}</th><td>${y.toLocaleString()} yd</td><td class="mq">${q.toLocaleString()} posts</td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>`:''}
  <p class="pnote">Counted from ${esc(m.f[0])} (saved ${fday(m.f[1])}). Prices are the game's own; a drawn wall costs only its posts, and pickets count one by one. The ground is a rough estimate (up to 7 points off your meter so far), so the meter in the game has the last word.${m.a?` ${m.a} fill area${m.a==1?' is':'s are'} not priced: the file doesn't say how many plants stand in ${m.a==1?'it':'them'}.`:''}${m.n?` ${m.n.toLocaleString()} copies have no price in the game.`:''}</p></section>`}
-function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k=>String(k in mine?mine[k]:base[k]??'');
+// Read only since Dec 27 2026: the course file is the truth, nothing is typed here
+function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?mine[k]:base[k]??'');
  const pub=g.pub=='you'?'Published in 2K25':'Not published yet';
  const lab=glab;
  const field=k=>{const id='g-'+k.replace(/ /g,'-').toLowerCase();return `<div${isdf(c,k,mine)?' class="df"':''}><label for="${id}">${esc(lab(k))}</label>${k=='Theme'?`<select id="${id}" data-k="Theme"><option value="">Not set</option>${(!val(k)||THEMES.includes(val(k))?THEMES:[val(k),...THEMES]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
@@ -124,7 +124,7 @@ function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k
  const yd=k=>`<input data-k="${esc(k)}" aria-label="${esc(k.replace(/^Path /,''))} (yd)" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(val(k))}">`;
  const ptab=k=>k=='li'?'<p class="pchk" id="lchk" role="status"></p>':k!='pa'?'':`<table class="pt"><thead><tr><th></th><th>Width</th><th>Edge</th><th>Slot</th><th>Edge</th></tr></thead><tbody>${PKINDS.map(([n,s])=>`<tr data-p="${n}"><th scope="row">${s}</th><td>${yd(`Path ${n} Width`)}</td><td>${yd(`Path ${n} Edge`)}</td><td>${sl(`Path ${n} Slot`)}</td><td>${sl(`Path ${n} Edge Slot`,1)}</td></tr>`).join('')}</tbody></table>
   ${pother(val('Path Other'))}<p class="pchk" id="pchk" role="status"></p><p class="pnote" data-more hidden>Widths in yards. Named by size, whatever the slot: lines 10 yd and wider are streets, 4 to 10 roads (under 60 m with a free end: driveways), 2.5 to 4 cart paths, narrower sidewalks; filled areas are parking, unless a road runs into them (cul-de-sacs). Standard: sidewalk 2.0 / 2.5, cart path 3.0 / 3.3, driveway 6.0 / none (7.0 for house #118, the two-car brick), road 5.0 / 5.5, parking 2.0 / 2.5. Each row shows the most used setting. ① sits on top of everything, ⑤ under everything, so an edge goes in a lower slot than its path.</p>`;
- const panel=s=>`<section class="gp ${s[1]}"><h3>${s[0]}</h3>${gfields(s).map(field).join('')}${ptab(s[1])}</section>`;
+ const panel=s=>`<section class="gp ${s[1]} ro1"><h3>${s[0]}</h3>${(`${gfields(s).map(field).join('')}${ptab(s[1])}`).replace(/<(input|select) /g,'<$1 disabled ')}</section>`;
  const col=ks=>GS.filter(s=>ks.includes(s[1])).map(panel).join('');
  // a real course built from LIDAR (owner, Dec 16 2026, Moundbuilders): his build from above with the Oklahoma guide's
  // switch to the USGS aerial of the same ground (fantasy_build.py `ba`); tapping the picture opens it full size
@@ -132,114 +132,14 @@ function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k
  <a id="gbpa" href="img/builds/${c.s}.jpg"><img id="gbpi" src="img/builds/${c.s}.jpg" width="${bp.w[0]}" height="${bp.w[1]}" alt="Top-down picture of the PGA Tour 2K25 build of ${esc(c.n)}" loading="lazy"></a>
  <figcaption>Built in PGA Tour 2K25 by Bamamba85 · <b>${esc(bp.n)}</b>. Tap the picture to open it full size.</figcaption></figure>`:'';
  return `<div class="gh"><h2>PGA Tour 2K25</h2><span>${pub}</span></div>${fig}
- <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button>${PC&&'DecompressionStream' in window?`<button type="button" class="btn" id="grc" title="Fill the boxes from this course's 2K25 file (.course)">Read course</button>${canDir?'<button type="button" class="btn" id="gcf"></button>':''}`:''}<button type="button" class="btn" id="grs" hidden>Undo my edits</button><span id="gst" role="status"></span></div>
+ <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button></div>
  <div class="grq" id="grq" role="status" hidden></div>
  <div class="gc"><div>${col(['th','fw','gr','tm'])}</div><div>${col(['ro','bu','te','li','pa'])}</div></div>${meterBox(c)}
- <p class="gn">${g.set&&g.set.length?`Settings from the 2K25 course designer${g.src?`, read from ${esc(g.src[0])} (saved ${fday(g.src[1])}) and your own settings`:''}. Textures are the slot numbers in each picker.`:'No 2K25 settings recorded yet. Type yours in.'} Changes save in this browser only; to keep them, change them in your Access database or tell Claude. The CSV row has every value on one line.</p>`}
+ <p class="gn">${g.typed?'Typed in by hand: this build is on a console, so there is no course file to read.':g.set&&g.set.length?`Read from the course file <b>${esc(g.src?.[0]||'')}</b>${g.src?` (saved ${fday(g.src[1])})`:''}. Textures are the numbers in each picker (0 = the theme's own); hidden ones show their name.`:'No 2K25 settings recorded yet.'} The CSV row has every value on one line.</p>`}
 const GPRINT=[...GS.filter(s=>s[1]!='pa').map(s=>[s[0],gfields(s).map(k=>[k=='Theme'?'':glab(k),k])]),
  ['Slots',[1,2,3,4,5].map(i=>[CIRC[i],'Path Slot '+i])],['Paths',PKINDS.map(([k,s])=>[s,'='+k])]];
-// ---- Read course (copied from the guide): open a .course and turn its designer settings into Game tab values ----
-const ALAB={gc:'golf course',cc:'country club',gcc:'golf country club',gac:'golf athletic club',st:'state',natl:'national',intl:'international',fgc:'family golf course',rgc:'golf course'},
- ALSTOP=new Set(['the','of','golf','course','club','country','and','ok','at','nine']);
-const alnorm=s=>(String(s||'').toLowerCase().replace(/&/g,' and ').replace(/'/g,'').match(/[a-z0-9]+/g)||[]).flatMap(w=>(ALAB[w]||w).split(' ')).filter(w=>!ALSTOP.has(w)).join(' ');
-// the linked Courses folder's handle, kept in this site's own IndexedDB ('fcw-files', not the guide's)
-const alidb=(mode,f)=>new Promise((ok,no)=>{const r=indexedDB.open('fcw-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>no(r.error);
- r.onsuccess=()=>{const t=r.result.transaction('h',mode),q=f(t.objectStore('h'));t.oncomplete=()=>{ok(q&&q.result);r.result.close()};t.onerror=()=>no(t.error)}});
-async function courseOpen(file){const gunzip=async buf=>new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
- const utxt=b=>new TextDecoder(b[1]===0||(b[0]===0xFF&&b[1]===0xFE)?'utf-16le':'utf-8').decode(b);
- const top=JSON.parse(utxt(await gunzip(await file.arrayBuffer())));
- if(!top.binaryData?.CourseDescription)throw 'not a 2K25 course file';
- const part=async k=>JSON.parse(utxt(await gunzip(Uint8Array.from(atob(top.binaryData[k]),ch=>ch.charCodeAt(0)))));
- const cd=await part('CourseDescription');try{if(top.binaryData.CourseMetadata)cd._meta=await part('CourseMetadata')}catch{}return cd}
-const CTHEME={5:'Boreal',7:'Countryside',11:'Rustic'},CMOW={Rustic:[19,11],Boreal:[13,6],Countryside:[13,6]},CMASK={'true,false':'Brush Only','false,true':'Spline Only','true,true':'Both','false,false':'Off'};
-const CSURF={0:'Bunker Texture',6:'Green Texture',8:'Fairway Texture',9:'Light Rough Texture',10:'Heavy Rough Texture'};
-const CTEX={Sand02:0,Sand03:0,Sand04:3,Sand08:7,Sand49_RoyalPortrushGC:37,Green10:9,Green19_TPC_Boston:19,Green28_TPC_Sawgrass:27,Green31_Copperhead:30,
- Fairway05:5,Fairway06:0,Fairway10:9,Fairway19_TPC_Boston:19,Fairway28_TPC_Sawgrass:27,Fairway31_Copperhead:30,Fairway32_QuailHollow:31,Fairway35_BayHill:33,Fairway39_TopOfTheRock:37,Fairway47_TPC_ScottsdaleVS:45,
- LightRough06:0,LightRough12:11,LightRough19_TPC_Boston:19,LightRough28_TPC_Sawgrass:27,LightRough31_Copperhead:30,LightRough35_BayHill:33,LightRough39_TopOfTheRock:37,LightRough43_RenaissanceClub:41,LightRough47_TPC_ScottsdaleVS:45,
- HeavyRough03:3,HeavyRough06:0,HeavyRough19_TPC_Boston:19,HeavyRough28_TPC_Sawgrass:27,HeavyRough31_Copperhead:30,HeavyRough39_TopOfTheRock:37,HeavyRough41_PebbleBeach:39,HeavyRough43_RenaissanceClub:41,HeavyRough47_TPC_ScottsdaleVS:45};
-// N = data/game_names.json: the game's own lists with the hidden items (owner, Dec 27 2026); without it only the names below are known.
-const gnames=()=>fetch('data/game_names.json').then(r=>r.ok?r.json():null).catch(()=>null);
-function courseSettings(j,N){const v={},unk={},n=x=>typeof x=='number'?x:null,r1=x=>String(Math.round(x*10)/10);
- const th=N?.themes[j.theme]||CTHEME[j.theme];if(th)v.Theme=th;else if(j.theme!=null)unk.Theme=`theme number ${j.theme}`;
- (j.surfaces2||[]).forEach((s,i)=>{const lab=CSURF[i];if(!lab)return;if(!s.name)v[lab]='0';else if(s.name in CTEX)v[lab]=String(CTEX[s.name]);else if(N&&s.name in N.tex)v[lab]=String(N.tex[s.name]);else unk[lab]=s.name});
- if(n(j.FairwayMowTiling)!=null)v['Fairway Mow Width']=String(Math.round(j.FairwayMowTiling*100));
- if(n(j.GreenMowTiling)!=null)v['Green Mow Width']=String(Math.round(j.GreenMowTiling/0.0109375));
- [['Fairway Mow Intensity','FairwayMowIntensity',0],['Green Mow Intensity','GreenMowIntensity',1]].forEach(([lab,k,i])=>{const x=n(j[k]);if(x==null)return;
-  if(x>=0)v[lab]=String(Math.round(x/0.003));else if(CMOW[th])v[lab]=String(CMOW[th][i])});
- if(j.waterLevel===0)v['Terrain Water']='0';if(!j.hillsHeight)v['Terrain Hills']='0';
- const t=n(j.treeOptions?.density);if(t!=null)v['Terrain Trees']=String(Math.round(t/200));
- [['Terrain Plants','plantDensity'],['Terrain Grass','detailDensity'],['Terrain Rocks','rockDensity']].forEach(([lab,k])=>{if(n(j[k])!=null)v[lab]=String(Math.round(j[k]*100))});
- // Dec 15 2026: the file stores the place in the game's FULL flag / tee-marker list (hidden ones included); picker number =
- // shown items up to it (Build Kit data/2k25_flags_tees.json). Hidden ones (not in his picker) stay blank.
- const FLAGF=[0,1,2,3,4,5,6,7,8,9,12,13,14,15,16],TEEF=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,26,28,29,30,33,34,35];
- if(FLAGF.includes(j.flagSet))v['Green Flag']=String(FLAGF.indexOf(j.flagSet)+1);
- if(TEEF.includes(j.teeType))v['Tee Marker']=String(TEEF.indexOf(j.teeType)+1);
- const hf=N?.flags[j.flagSet],ht=N?.tees[j.teeType];if(hf)v['Green Flag']=hf;if(ht)v['Tee Marker']=ht;
- if(Number.isInteger(j.backdrop)&&j.backdrop>=0)v.Backdrop=String(j.backdrop+1);
- const m=CMASK[`${j.bunkerBrushMaskFairwayGreen},${j.bunkerSplineMaskFairwayGreen}`];if(m)v['Bunker Mask']=m;
- const b=j.bunkerSettings2||{},rb=b.regularBunkerDepressionSettings||{};
- if(typeof b.highResStamping=='boolean')v['Bunker High-Res Stamping']=b.highResStamping?'On':'Off';
- // Default Pot Bunker is saved as bunkerSettings2.flatFloor (Dec 15 2026, his Oak Tree National / East)
- if(typeof b.flatFloor=='boolean')v['Bunker Default Pot']=b.flatFloor?'On':'Off';
- if(n(rb.baseDepth)!=null)v['Bunker Base Depth']=r1(rb.baseDepth*39.3700787);if(n(rb.lipDepth)!=null)v['Bunker Lip Depth']=r1(rb.lipDepth*39.3700787);
- if(n(rb.lipStart)!=null)v['Bunker Lip Start']=String(Math.round(rb.lipStart*100));if(n(rb.lipSteepness)!=null)v['Bunker Lip Steepness']=String(Math.round(rb.lipSteepness*100));
- const tw=n(j.teeMarkerWidth);if(tw!=null){const w=[[3.048,'Very Narrow'],[3.9624,'Narrow'],[4.572,'Standard'],[6.096,'Wide']].sort((a,b)=>Math.abs(a[0]-tw)-Math.abs(b[0]-tw))[0];if(Math.abs(w[0]-tw)<0.05)v['Tee Marker Width']=w[1]}
- const td=n(j.timeOfDay);if(td!=null&&td>=0&&td<=1){const mins=Math.round(td*1440)%1440,h=Math.floor(mins/60);v['Light Time']=`${h%12||12}:${String(mins%60).padStart(2,'0')} ${h<12?'AM':'PM'}`}
- if(n(j.sunOrientation)!=null)v['Light Orientation']=j.sunOrientation.toFixed(1);
- if(n(j.sunInclination)!=null)v['Light Inclination']=j.sunInclination.toFixed(1);
- GCOND.forEach(([lab,k])=>{const x=n(j[k]);if(x!=null)v[lab]=x<0?'50':String(Math.round(x*100))});{const x=n(j.fairwaySpeed);if(x!=null)v['Fairway Roll']=x<0?'50':String(Math.round(x*100))}  // Fairway Roll (owner, Dec 8 2026): back, like the other Roll boxes
- if(n(j.fairwayFirmness)!=null&&j.fairwayFirmness<0&&n(j._meta?.terrainFirmness)!=null)v['Fairway Firmness']=String(Math.round(j._meta.terrainFirmness*100));
- if(n(j.fairwayStart)!=null)v['Fairway Start']=String(Math.round(j.fairwayStart/2.5));
- if(n(j.fairwayNoiseScale)!=null)v['Fairway Edge']=String(Math.round(j.fairwayNoiseScale*100));
- if(n(j.greenNoise?.scale)!=null)v['Green Slope']=String(Math.round(j.greenNoise.scale/0.004518));
- if(n(j.greenFringeRadius)!=null&&j.greenFringeRadius>=0)v['Green Fringe Width']=String(Math.round(250*j.greenFringeRadius-125));
- if(n(j.greenSpeed)!=null&&j.greenSpeed>=0)v['Green Speed']=(3+7.47*j.greenSpeed).toFixed(1);
- GSIZE.forEach(([lab,k])=>{const x=n(j[k]);if(x>0){const y=x/0.9144*(lab=='Fairway Width'?2:1);v[lab]=lab=='Tee Box Size'?y.toFixed(1):String(Math.round(y))}});  // as the game's menus show them (owner's Tropical Juney screenshots, Dec 8 2026): fairway = twice the file's radius; whole yards except the tee box
- if(n(j.fairwayEnd)!=null)v['Fairway End']=String(Math.round(j.fairwayEnd));if(n(j.hazardGreenCount)!=null)v['Green Bunkers']=String(Math.round(j.hazardGreenCount*10));
- {const t=n(j.teeTexture);if(t!=null&&(t==0||(t>=8&&t<=77))){const p=Math.max(0,t-8);v['Tee Shape']=`Page ${Math.floor(p/15)+1}, #${p%15+1}`}}  /* Tee Shape = file teeTexture (brush 8-77, 15 a page; owner's test Dec 8 2026); not the tee texture */{const names=Object.keys(GTCOL),n=Math.max(0,...(j.holes3||[]).map(h=>(h.tees||[]).length));(j.teeColours||[]).slice(0,n).forEach((x,i)=>{if(names[x])v[TSETS[i]]=names[x]})}
- const s2=j.surfaces2||[];for(let i=1;i<=5;i++)if(i<s2.length)v['Path Slot '+i]=s2[i].name||'Theme';
- const SL={7:1,8:2,10:3,12:4,13:5},yd=m=>(m/0.9144).toFixed(1);
- const pts=s=>(s.waypoints||[]).map(q=>q.waypoint||q).filter(q=>q&&q.x!=null);
- const area=s=>{const p=pts(s);let t=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];t+=a.x*b.z-b.x*a.z}return Math.abs(t)/2};
- const len=s=>{const p=pts(s);let t=0;for(let i=1;i<p.length;i++)t+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);return t};
- const segd=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/L)):0;return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)};
- const dist=(p,P,cl)=>{const Q=cl?[...P,P[0]]:P;let m=1e9;for(let i=1;i<Q.length;i++)m=Math.min(m,segd(p,Q[i-1],Q[i]));return m};
- const sh=[];for(const s of j.surfaceSplines2||[]){const w=s.width||0;if(w<=0.05||s.surface==10||!SL[s.surface]||(s.state!=0&&s.state!=3))continue;const P=pts(s);if(P.length<2)continue;
-  const line=s.state==0;sh.push({s,P,yd:Math.round(w/0.9144*10)/10,line,L:line?len(s):0,A:line?0:area(s)})}
- const wide=sh.filter(x=>x.line&&x.L>=20&&x.yd>=4),lots=sh.filter(x=>!x.line&&x.A>=100),ends=x=>[x.P[0],x.P[x.P.length-1]];
- const joined=(e,me)=>{const r=me.s.width/2+3;return wide.some(o=>o!==me&&dist(e,o.P)<=o.s.width/2+r)||lots.some(o=>dist(e,o.P,1)<=r)};
- const kind=x=>{if(!x.line){if(x.A<100)return null;return wide.some(o=>Math.min(...ends(o).map(e=>dist(e,x.P,1)))<=o.s.width/2+3)?null:'Parking Lot'}
-  if(x.L<20)return null;const w=x.yd;if(w>=4&&w<10&&x.L<60&&!(joined(x.P[0],x)&&joined(x.P[x.P.length-1],x)))return 'Driveway';
-  return w>=10?'Street':w>=4?'Road':w>=2.5?'Cart Path':'Sidewalk'};
- const q=m=>Math.round((m||0)/0.9144*10)/10*0.9144,grp={};
- for(const x of sh){const nm=kind(x);if(!nm)continue;const s=x.s,key=[q(s.width),q(s.secondaryWidth),s.secondarySurface,s.surface].join('|');(grp[nm]=grp[nm]||new Map()).set(key,((grp[nm].get(key))||0)+1)}
- const other=[];
- PKINDS.forEach(([nm,lab])=>{const cnt=grp[nm];
-  if(!cnt||!cnt.size)return;const [w,sw,ss,sf]=[...cnt].sort((a,b)=>b[1]-a[1])[0][0].split('|').map(Number);
-  v[`Path ${nm} Width`]=yd(w);v[`Path ${nm} Slot`]=String(SL[sf]);
-  if(SL[ss]&&sw>0){v[`Path ${nm} Edge`]=yd(sw);v[`Path ${nm} Edge Slot`]=String(SL[ss])}else v[`Path ${nm} Edge Slot`]='None';
-  if(nm=='Parking Lot')return;const ow=new Map();
-  for(const [k,c] of cnt){const [w2,,,sf2]=k.split('|').map(Number);if(Math.abs(w2-w)/0.9144>=0.45){const kk=yd(w2)+'|'+SL[sf2];ow.set(kk,(ow.get(kk)||0)+c)}}
-  for(const [k,c] of ow){const [a,b]=k.split('|');other.push([c,`${lab} ${a} yd slot ${b}`+(c>1?` (${c})`:'')])}});
- if(other.length){other.sort((a,b)=>b[0]-a[0]);v['Path Other']=other.map(o=>o[1]).join('; ')}
- return {v,unk}}
-// Is this .course file this course's? Its site name, in-game name or published file name (c.alk, fantasy_build.py), or a
-// name that starts with one of them word by word ("<course> test")
-function courseMatch(c,fname){const k=c.alk||{n:[alnorm(c.n)]},base=fname.replace(/\.course$/i,''),tail=/(\s+(\d+|redo|-?23|\d*hd))+$/i,plain=base.replace(/^\d+\s+/,'').replace(tail,'').replace(/\s*\([^)]*\)\s*$/,'').replace(tail,'');
- if([base,plain].some(x=>k.n.includes(alnorm(x))))return true;const w=alnorm(base.replace(/^\d+\s+/,''));
- return k.n.some(n=>n&&w.startsWith(n+' '))}
-// his three folders, read only: Courses (working copies), Published (not its "23" folder), _00New Converted
-async function coursefiles(dir){const out=[],conv=n=>n.toLowerCase()=='_00new converted';
- const walk=async(d,where,deep)=>{for await(const [n,h] of d.entries()){if(h.kind=='file'){if(/\.course$/i.test(n))out.push({h,where})}
-  else if(deep&&!/backup/i.test(n))await walk(h,`${where} / ${n}`,true)}};
- if(conv(dir.name)){await walk(dir,dir.name,true);return out}
- for await(const [n,h] of dir.entries()){if(h.kind=='file'){if(/\.course$/i.test(n))out.push({h,where:dir.name})}
-  else if(n.toLowerCase()=='published')await walk(h,n,false);else if(conv(n))await walk(h,n,true)}
- return out}
-// "50 (default)" (owner, Dec 17 2026): the file holds -1 = never set, so the game uses its own value. c.gm.df lists those boxes
-// (import_game_settings.defaults()); the tag shows until the box is changed here, and the number alone goes in the CSV.
 const isdf=(c,k,mine)=>!!c.gm?.df?.includes(k)&&!(k in mine);
-function gprint(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{};let ed=false;
+function gprint(c){const g=c.gm||{},base=gbase(c),mine={};let ed=false;
  const raw=k=>String((k in mine?mine[k]:base[k])??'').trim(),cs=x=>CIRC[+x]||(x=='None'?'—':x);
  const v=k=>{if(k[0]=='='){const p=s=>`Path ${k.slice(1)} ${s}`,ks=['Width','Edge','Slot','Edge Slot'].map(p);if(!ks.some(raw))return '<span class="blank"></span>';
    const own=ks.some(q=>q in mine);if(own)ed=true;return esc(`${raw(ks[0])||'?'}/${raw(ks[1])||'–'} ${cs(raw(ks[2]))||'?'}/${cs(raw(ks[3]))||'–'}`)+(own?'<sup>✱</sup>':'')}
@@ -257,51 +157,8 @@ function gwire(c){const base=gbase(c),box=$('vg');
   box.querySelectorAll('tr[data-p]').forEach(tr=>{const n=tr.dataset.p,s=+box.querySelector(`[data-k="Path ${n} Slot"]`).value,e=+box.querySelector(`[data-k="Path ${n} Edge Slot"]`).value,x=s&&e&&e<s;
    tr.classList.toggle('bad',!!x);if(x)bad.push(`${PKINDS.find(p=>p[0]==n)[1]}: edge ${CIRC[e]} is above its path ${CIRC[s]}`)});
   o.textContent=bad.length?'✗ '+bad.join(' · '):''}
- function mark(){const m=gstore.get()[c.s]||{},n=Object.keys(m).length;box.querySelectorAll('[data-k]').forEach(i=>{i.classList.toggle('ed',i.dataset.k in m);i.parentNode.classList.toggle('df',isdf(c,i.dataset.k,m))});$('grs').hidden=!n;$('gst').textContent=n?`${n} ${n==1?'change':'changes'} saved in this browser`:'';pcheck();
+ function mark(){box.querySelectorAll('[data-k]').forEach(i=>i.parentNode.classList.toggle('df',isdf(c,i.dataset.k,{})));pcheck();
   box.querySelectorAll('.tsw').forEach(s=>{const x=s.nextElementSibling;if(x)s.style.background=GTCOL[x.value]||'transparent'});$('pgame').innerHTML=gprint(c)}
- box.oninput=e=>{const k0=e.target.dataset.k;if(!k0)return;const all=gstore.get(),m=all[c.s]||{},v=e.target.value.trim();
-  const p={'Green Texture':'Tee Texture','Tee Texture':'Green Texture'}[k0];if(p){const o=box.querySelector(`[data-k="${p}"]`);if(o)o.value=e.target.value}  // green and tee texture are one game setting
-  (p?[k0,p]:[k0]).forEach(k=>{if(v===String(base[k]??''))delete m[k];else m[k]=v});if(Object.keys(m).length)all[c.s]=m;else delete all[c.s];gstore.set(all);mark()};
- $('grs').onclick=()=>{if(!confirm('Put this course back to the saved 2K25 settings? Your changes here will be removed.'))return;const all=gstore.get();delete all[c.s];gstore.set(all);box.querySelectorAll('[data-k]').forEach(i=>i.value=String(base[i.dataset.k]??''));mark()};
- // Read course: the newest file named for this course in the linked Courses folder (a choice list, newest first), else a
- // file window. Boxes that already differ: Replace all / Only fill empty boxes / Cancel.
- const rc=$('grc');if(rc){const q=$('grq'),cf=$('gcf');let cdir=null;
-  const say=(h,html)=>{q.hidden=!h;if(html)q.innerHTML=h;else q.textContent=h||''};
-  const nice=k=>({Theme:'Theme','Terrain Water':'Water level'})[k]||GLAB[k]||k.replace(/^(Terrain|Path) /,'');
-  const cur=k=>{const m=gstore.get()[c.s]||{};return String(k in m?m[k]:base[k]??'')};
-  const apply=(v,unk,fname,mode)=>{const all=gstore.get(),m=all[c.s]||{};let filled=0,changed=0;
-   for(const [k,x] of Object.entries(v)){const now=String(k in m?m[k]:base[k]??'');if(now===x||(mode=='fill'&&now!==''&&now!=='n/a'))continue;
-    if(x===String(base[k]??''))delete m[k];else m[k]=x;now===''||now==='n/a'?filled++:changed++}
-   if(Object.keys(m).length)all[c.s]=m;else delete all[c.s];gstore.set(all);
-   box.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k,x=String(k in m?m[k]:base[k]??'');
-    if(i.tagName=='SELECT'&&x&&![...i.options].some(o=>o.value==x||o.text==x))i.add(new Option(x,x),1);if(i.type=='number'&&x&&isNaN(x))i.type='text';i.value=x;
-    i.title=unk[k]?`In ${fname}: ${unk[k]}. Its picker number isn't known yet, so type it in.`:''});
-   mark();const u=Object.entries(unk);
-   say(`Read ${fname}: `+(filled||changed?`${filled} box${filled==1?'':'es'} filled${changed?`, ${changed} changed`:''}.`:'everything matches what\'s here already.')+(u.length?` Not filled (type these in): ${u.map(([k,x])=>`${nice(k)} = ${x}`).join(', ')}.`:'')+' Undo my edits puts it all back.')};
-  const ask=(v,unk,fname)=>{const diff=Object.entries(v).filter(([k,x])=>cur(k)!==''&&cur(k)!=='n/a'&&cur(k)!==x);
-   if(!diff.length){apply(v,unk,fname,'all');return}
-   say(`<b>${esc(fname)}</b> differs from what's here in ${diff.length} box${diff.length==1?'':'es'}: ${diff.slice(0,8).map(([k,x])=>`${esc(nice(k))} ${esc(cur(k))} → ${esc(x)}`).join(', ')}${diff.length>8?', …':''}.
-    <span class="grqb"><button type="button" class="btn sm go" id="grqa">Replace all</button><button type="button" class="btn sm" id="grqf">Only fill empty boxes</button><button type="button" class="btn sm" id="grqc">Cancel</button></span>`,true);
-   $('grqa').onclick=()=>apply(v,unk,fname,'all');$('grqf').onclick=()=>apply(v,unk,fname,'fill');$('grqc').onclick=()=>say('')};
-  const pick=async()=>{if(window.showOpenFilePicker){try{const [fh]=await showOpenFilePicker({id:'fcw-course-read',types:[{description:'2K25 course',accept:{'application/octet-stream':['.course']}}]});return await fh.getFile()}catch(e){if(e.name=='AbortError')return null}}
-   return new Promise(res=>{const p=document.createElement('input');p.type='file';p.accept='.course';p.onchange=()=>res(p.files[0]||null);p.click()})};
-  const find=async()=>{if(!cdir)return [];let p=await cdir.queryPermission({mode:'read'});if(p=='prompt')p=await cdir.requestPermission({mode:'read'});if(p!='granted')return [];
-   const got=[];for(const {h,where} of await coursefiles(cdir)){if(!courseMatch(c,h.name))continue;got.push({f:await h.getFile(),where})}return got.sort((a,b)=>b.f.lastModified-a.f.lastModified)};
-  const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-  const read=async f=>{say(`Reading ${f.name}… (big files take a few seconds)`);const {v,unk}=courseSettings(await courseOpen(f),await gnames());ask(v,unk,f.name)};
-  const other=async()=>{const f=await pick();if(f)await read(f);else say('')};
-  const choose=list=>{say(`<b>Files for ${esc(c.n)}</b> (newest first)<span class="grql">${list.map((x,i)=>`<label><input type="radio" name="grqp" value="${i}"${i?'':' checked'}> <b>${esc(x.f.name.replace(/\.course$/i,''))}</b> · <i>${esc(x.where)}</i> · saved ${esc(when(x.f.lastModified))}${i?'':' <span class="grqn">newest</span>'}</label>`).join('')}</span>
-    <span class="grqb"><button type="button" class="btn sm go" id="grqr">Read this one</button><button type="button" class="btn sm" id="grqo">Other file…</button><button type="button" class="btn sm" id="grqc">Cancel</button></span>`,true);
-   $('grqr').onclick=()=>{const i=+(q.querySelector('input[name=grqp]:checked')?.value||0);read(list[i].f).catch(bad)};
-   $('grqo').onclick=()=>other().catch(bad);$('grqc').onclick=()=>say('')};
-  const bad=e=>say(`Couldn't read that file: ${typeof e=='string'?e:'it may not be a 2K25 course file'}.`);
-  rc.onclick=async()=>{rc.disabled=true;try{let list=[];if(cdir){say('Looking in your 2K25 folders for this course…');list=await find().catch(()=>[])}
-    if(list.length){choose(list);return}
-    say(cdir?'No file named for this course in your 2K25 folders: pick it.':'');await other()}
-   catch(e){bad(e)}finally{rc.disabled=false}};
-  if(cf){const lab=()=>{cf.textContent=cdir?`${cdir.name} folder ✓`:'Link Courses folder';cf.title=cdir?'Read course lists this course\'s files from here. Click to pick a different folder.':'Pick your 2K25 Courses folder once (Documents\\My Games\\PGA TOUR 2K25\\Courses); Read course then lists each course\'s files from it, _00New Converted and Published. Read only: nothing is ever changed there.'};lab();
-   cf.onclick=async()=>{try{cdir=await showDirectoryPicker({id:'fcw-converted',mode:'read'});await alidb('readwrite',s=>s.put(cdir,'conv'));lab();say(`Linked ${cdir.name} (read only). Read course now lists this course's files from it.`)}catch(e){if(e.name!='AbortError')say('Couldn\'t open that folder.')}};
-   alidb('readonly',s=>s.get('conv')).then(h=>{if(h){cdir=h;lab()}}).catch(()=>{})}}
  $('gdl').onclick=()=>fileout(`${c.s}-2k25-settings.csv`,gcsv([[c.n,k=>{const i=box.querySelector(`[data-k="${k}"]`);return i?i.value.trim():''}]]),'text/csv');
  mark()}
 
