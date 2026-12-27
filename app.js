@@ -100,10 +100,18 @@ const fday=s=>{if(!s)return'';const d=new Date(String(s).replace(' ','T'));retur
 // one CSV laid out like Details 25 and the guide's (columns AH-AK alignment: blank here)
 function gcsv(list){const q=x=>/[",\r\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x,row=(n,v,h)=>{const r=Array(Math.max(...GCOL)+1).fill('');r[0]=n;GL.forEach((k,i)=>r[GCOL[i]]=v(k));r[22]=v('Theme');r[35]=h?'Align Checked':'';r[36]=h?'Align Bunkers':'';return r};
  return [row('Course Name',k=>k.replace('Terrain Water','Terrain Water Level'),1),...list.map(([n,v])=>row(n,v))].map(r=>r.map(x=>q(String(x??''))).join(',')).join('\r\n')+'\r\n'}
+// What uses the meter (owner, Dec 27 2026: costs in every app): c.mt = Build Kit\meter.py short(): what he placed, priced by the game's own numbers; drawn walls by their posts
+const mpct=x=>x>=10?x.toFixed(1)+'%':x>=.1?x.toFixed(2)+'%':x>0?'under 0.1%':'0%',mwhole=m=>`about ${Math.min(100,Math.round(m.t))}%`;
+function meterBox(c){const m=c.mt;if(!m||!m.k.length)return '';const mx=Math.max(...m.k.map(r=>r[2]),.01);
+ return `<section class="gp mt"><h3>What uses the meter</h3><p class="mtp"><b>${mpct(m.p)}</b> of the Objects meter is things you placed. With the ground and the course shapes, ${mwhole(m)}.</p>
+ <table class="mtt"><tbody>${m.k.map(([k,n,p])=>`<tr><th scope="row">${esc(k)}</th><td>${n?n.toLocaleString():''}${k=='Walls and fences'&&m.l.length?(n?' + lines':'lines'):''}</td><td class="mb"><i style="width:${p/mx*100}%"></i></td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>
+ ${m.l.length?`<h4>Walls and fences drawn as lines</h4><table class="mtt"><tbody>${m.l.map(([n,y,q,p])=>`<tr><th scope="row">${esc(n)}</th><td>${y.toLocaleString()} yd</td><td class="mq">${q.toLocaleString()} posts</td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>`:''}
+ <p class="pnote">Counted from ${esc(m.f[0])} (saved ${fday(m.f[1])}). Prices are the game's own; a drawn wall costs only its posts, and pickets count one by one. The ground is a rough estimate (up to 7 points off your meter so far), so the meter in the game has the last word.${m.a?` ${m.a} fill area${m.a==1?' is':'s are'} not priced: the file doesn't say how many plants stand in ${m.a==1?'it':'them'}.`:''}${m.n?` ${m.n.toLocaleString()} copies have no price in the game.`:''}</p></section>`}
 function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k=>String(k in mine?mine[k]:base[k]??'');
  const pub=g.pub=='you'?'Published in 2K25':'Not published yet';
  const lab=glab;
  const field=k=>{const id='g-'+k.replace(/ /g,'-').toLowerCase();return `<div${isdf(c,k,mine)?' class="df"':''}><label for="${id}">${esc(lab(k))}</label>${k=='Theme'?`<select id="${id}" data-k="Theme"><option value="">Not set</option>${(!val(k)||THEMES.includes(val(k))?THEMES:[val(k),...THEMES]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
+  :val(k)&&/ Texture$|^Green Flag$|^Tee Marker$/.test(k)&&isNaN(val(k))?`<input id="${id}" data-k="${esc(k)}" type="text" title="${esc(val(k))}" value="${esc(val(k))}">`  /* a hidden texture, flag or marker: its name */
   :GOPT[k]?`${TSETS.includes(k)?`<i class="tsw" style="background:${GTCOL[val(k)]||'transparent'}" aria-hidden="true"></i>`:''}<select id="${id}" data-k="${esc(k)}"><option value="">Not set</option>${(!val(k)||GOPT[k].includes(val(k))?GOPT[k]:[val(k),...GOPT[k]]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
   :/Depth$/.test(k)?`<input id="${id}" data-k="${esc(k)}" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${esc(val(k))}">`
   :/^(Light Time|Path Slot |Green Speed$|Tee (Shape|Color)$)/.test(k)?`<input id="${id}" data-k="${esc(k)}" type="text"${k=='Tee Shape'?' placeholder="n/a"':''} value="${esc(val(k))}">`
@@ -126,7 +134,7 @@ function game(c){const g=c.gm||{},base=gbase(c),mine=gstore.get()[c.s]||{},val=k
  return `<div class="gh"><h2>PGA Tour 2K25</h2><span>${pub}</span></div>${fig}
  <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button>${PC&&'DecompressionStream' in window?`<button type="button" class="btn" id="grc" title="Fill the boxes from this course's 2K25 file (.course)">Read course</button>${canDir?'<button type="button" class="btn" id="gcf"></button>':''}`:''}<button type="button" class="btn" id="grs" hidden>Undo my edits</button><span id="gst" role="status"></span></div>
  <div class="grq" id="grq" role="status" hidden></div>
- <div class="gc"><div>${col(['th','fw','gr','tm'])}</div><div>${col(['ro','bu','te','li','pa'])}</div></div>
+ <div class="gc"><div>${col(['th','fw','gr','tm'])}</div><div>${col(['ro','bu','te','li','pa'])}</div></div>${meterBox(c)}
  <p class="gn">${g.set&&g.set.length?`Settings from the 2K25 course designer${g.src?`, read from ${esc(g.src[0])} (saved ${fday(g.src[1])}) and your own settings`:''}. Textures are the slot numbers in each picker.`:'No 2K25 settings recorded yet. Type yours in.'} Changes save in this browser only; to keep them, change them in your Access database or tell Claude. The CSV row has every value on one line.</p>`}
 const GPRINT=[...GS.filter(s=>s[1]!='pa').map(s=>[s[0],gfields(s).map(k=>[k=='Theme'?'':glab(k),k])]),
  ['Slots',[1,2,3,4,5].map(i=>[CIRC[i],'Path Slot '+i])],['Paths',PKINDS.map(([k,s])=>[s,'='+k])]];
@@ -149,9 +157,11 @@ const CTEX={Sand02:0,Sand03:0,Sand04:3,Sand08:7,Sand49_RoyalPortrushGC:37,Green1
  Fairway05:5,Fairway06:0,Fairway10:9,Fairway19_TPC_Boston:19,Fairway28_TPC_Sawgrass:27,Fairway31_Copperhead:30,Fairway32_QuailHollow:31,Fairway35_BayHill:33,Fairway39_TopOfTheRock:37,Fairway47_TPC_ScottsdaleVS:45,
  LightRough06:0,LightRough12:11,LightRough19_TPC_Boston:19,LightRough28_TPC_Sawgrass:27,LightRough31_Copperhead:30,LightRough35_BayHill:33,LightRough39_TopOfTheRock:37,LightRough43_RenaissanceClub:41,LightRough47_TPC_ScottsdaleVS:45,
  HeavyRough03:3,HeavyRough06:0,HeavyRough19_TPC_Boston:19,HeavyRough28_TPC_Sawgrass:27,HeavyRough31_Copperhead:30,HeavyRough39_TopOfTheRock:37,HeavyRough41_PebbleBeach:39,HeavyRough43_RenaissanceClub:41,HeavyRough47_TPC_ScottsdaleVS:45};
-function courseSettings(j){const v={},unk={},n=x=>typeof x=='number'?x:null,r1=x=>String(Math.round(x*10)/10);
- const th=CTHEME[j.theme];if(th)v.Theme=th;else if(j.theme!=null)unk.Theme=`theme number ${j.theme}`;
- (j.surfaces2||[]).forEach((s,i)=>{const lab=CSURF[i];if(!lab)return;if(!s.name)v[lab]='0';else if(s.name in CTEX)v[lab]=String(CTEX[s.name]);else unk[lab]=s.name});
+// N = data/game_names.json: the game's own lists with the hidden items (owner, Dec 27 2026); without it only the names below are known.
+const gnames=()=>fetch('data/game_names.json').then(r=>r.ok?r.json():null).catch(()=>null);
+function courseSettings(j,N){const v={},unk={},n=x=>typeof x=='number'?x:null,r1=x=>String(Math.round(x*10)/10);
+ const th=N?.themes[j.theme]||CTHEME[j.theme];if(th)v.Theme=th;else if(j.theme!=null)unk.Theme=`theme number ${j.theme}`;
+ (j.surfaces2||[]).forEach((s,i)=>{const lab=CSURF[i];if(!lab)return;if(!s.name)v[lab]='0';else if(s.name in CTEX)v[lab]=String(CTEX[s.name]);else if(N&&s.name in N.tex)v[lab]=String(N.tex[s.name]);else unk[lab]=s.name});
  if(n(j.FairwayMowTiling)!=null)v['Fairway Mow Width']=String(Math.round(j.FairwayMowTiling*100));
  if(n(j.GreenMowTiling)!=null)v['Green Mow Width']=String(Math.round(j.GreenMowTiling/0.0109375));
  [['Fairway Mow Intensity','FairwayMowIntensity',0],['Green Mow Intensity','GreenMowIntensity',1]].forEach(([lab,k,i])=>{const x=n(j[k]);if(x==null)return;
@@ -164,6 +174,7 @@ function courseSettings(j){const v={},unk={},n=x=>typeof x=='number'?x:null,r1=x
  const FLAGF=[0,1,2,3,4,5,6,7,8,9,12,13,14,15,16],TEEF=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,26,28,29,30,33,34,35];
  if(FLAGF.includes(j.flagSet))v['Green Flag']=String(FLAGF.indexOf(j.flagSet)+1);
  if(TEEF.includes(j.teeType))v['Tee Marker']=String(TEEF.indexOf(j.teeType)+1);
+ const hf=N?.flags[j.flagSet],ht=N?.tees[j.teeType];if(hf)v['Green Flag']=hf;if(ht)v['Tee Marker']=ht;
  if(Number.isInteger(j.backdrop)&&j.backdrop>=0)v.Backdrop=String(j.backdrop+1);
  const m=CMASK[`${j.bunkerBrushMaskFairwayGreen},${j.bunkerSplineMaskFairwayGreen}`];if(m)v['Bunker Mask']=m;
  const b=j.bunkerSettings2||{},rb=b.regularBunkerDepressionSettings||{};
@@ -263,7 +274,7 @@ function gwire(c){const base=gbase(c),box=$('vg');
     if(x===String(base[k]??''))delete m[k];else m[k]=x;now===''||now==='n/a'?filled++:changed++}
    if(Object.keys(m).length)all[c.s]=m;else delete all[c.s];gstore.set(all);
    box.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k,x=String(k in m?m[k]:base[k]??'');
-    if(i.tagName=='SELECT'&&x&&![...i.options].some(o=>o.value==x||o.text==x))i.add(new Option(x,x),1);i.value=x;
+    if(i.tagName=='SELECT'&&x&&![...i.options].some(o=>o.value==x||o.text==x))i.add(new Option(x,x),1);if(i.type=='number'&&x&&isNaN(x))i.type='text';i.value=x;
     i.title=unk[k]?`In ${fname}: ${unk[k]}. Its picker number isn't known yet, so type it in.`:''});
    mark();const u=Object.entries(unk);
    say(`Read ${fname}: `+(filled||changed?`${filled} box${filled==1?'':'es'} filled${changed?`, ${changed} changed`:''}.`:'everything matches what\'s here already.')+(u.length?` Not filled (type these in): ${u.map(([k,x])=>`${nice(k)} = ${x}`).join(', ')}.`:'')+' Undo my edits puts it all back.')};
@@ -277,7 +288,7 @@ function gwire(c){const base=gbase(c),box=$('vg');
   const find=async()=>{if(!cdir)return [];let p=await cdir.queryPermission({mode:'read'});if(p=='prompt')p=await cdir.requestPermission({mode:'read'});if(p!='granted')return [];
    const got=[];for(const {h,where} of await coursefiles(cdir)){if(!courseMatch(c,h.name))continue;got.push({f:await h.getFile(),where})}return got.sort((a,b)=>b.f.lastModified-a.f.lastModified)};
   const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-  const read=async f=>{say(`Reading ${f.name}… (big files take a few seconds)`);const {v,unk}=courseSettings(await courseOpen(f));ask(v,unk,f.name)};
+  const read=async f=>{say(`Reading ${f.name}… (big files take a few seconds)`);const {v,unk}=courseSettings(await courseOpen(f),await gnames());ask(v,unk,f.name)};
   const other=async()=>{const f=await pick();if(f)await read(f);else say('')};
   const choose=list=>{say(`<b>Files for ${esc(c.n)}</b> (newest first)<span class="grql">${list.map((x,i)=>`<label><input type="radio" name="grqp" value="${i}"${i?'':' checked'}> <b>${esc(x.f.name.replace(/\.course$/i,''))}</b> · <i>${esc(x.where)}</i> · saved ${esc(when(x.f.lastModified))}${i?'':' <span class="grqn">newest</span>'}</label>`).join('')}</span>
     <span class="grqb"><button type="button" class="btn sm go" id="grqr">Read this one</button><button type="button" class="btn sm" id="grqo">Other file…</button><button type="button" class="btn sm" id="grqc">Cancel</button></span>`,true);
