@@ -68,7 +68,7 @@ const GL=['Fairway Texture','Fairway Mow Width','Fairway Mow Intensity','Light R
  ...[1,2,3,4,5].map(i=>'Path Slot '+i),...['Street','Road','Parking Lot','Cart Path','Sidewalk'].flatMap(k=>['Width','Edge','Slot','Edge Slot'].map(p=>`Path ${k} ${p}`)),
  'Light Inclination','Path Driveway Width','Path Driveway Edge','Path Driveway Slot','Path Driveway Edge Slot','Path Other','Fairway Roll','Green Fringe Texture',...[1,2,3,4].map(i=>`Terrain Ground ${i} Texture`),...[1,2,3,4,5].map(i=>'Path Blend '+i)];
 const pother=t=>{const a=t?String(t).split('; '):[],rest=a.slice(5),lab=rest.length?`+${rest.length} more`:'path rules';
- const btn=`<button type="button" class="pmore" aria-expanded="false" onclick="const o=this.getAttribute('aria-expanded')!='true';this.closest('.gp').querySelectorAll('[data-more]').forEach(e=>e.hidden=!o);this.setAttribute('aria-expanded',o);this.textContent=o?'show less':'${lab}'">${lab}</button>`;
+ const btn=`<button type="button" class="pmore" aria-expanded="false" onclick="const o=this.getAttribute('aria-expanded')!='true';this.closest('.gpx').querySelectorAll('[data-more]').forEach(e=>e.hidden=!o);this.setAttribute('aria-expanded',o);this.textContent=o?'show less':'${lab}'">${lab}</button>`;
  return `<p class="pother">${a.length?`<b>Other</b> (not counted): ${esc(a.slice(0,5).join('; '))}`:''}${rest.length?`<span data-more hidden>; ${esc(rest.join('; '))}</span>`:''} ${btn}</p>`};
 const PKINDS=[['Street','Street'],['Road','Road'],['Driveway','Driveway'],['Parking Lot','Parking'],['Cart Path','Cart path'],['Sidewalk','Sidewalk']],CIRC=['','①','②','③','④','⑤'];
 const GTCOL={Green:'#1F5C46',Black:'#2B2B2B',Blue:'#1736A8',White:'#DDDFE0',Red:'#A3142B',Gold:'#C2A93A'};
@@ -113,11 +113,6 @@ const GPB=location.hostname=='127.0.0.1'&&location.pathname.startsWith('/fantasy
 const gpicload=()=>GPX.p??=fetch(GPB+'data/game_pics.json').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>GPX.j=j);
 const gpic=(k,v,th)=>{const j=GPX.j;v=String(v??'').trim();if(!j||!v)return null;const t=j.t[th]||{};if(k=='Tee Texture')k='Green Texture';if(k=='Backdrop')return t.Backdrop?.[v]||null;
  if(v=='Theme'||(v=='0'&&/ Texture$/.test(k)))return t[k]?[...t[k],1]:null;return j.k[k.replace(/^Path Slot \d$/,'Path Slot')]?.[v]||j.a[v]||(GPX.m??=Object.fromEntries(Object.values(j.a).map(p=>[p[1],p])))[v]||null};
-const gpics=box=>gpicload().then(()=>{const th=box.querySelector('[data-k="Theme"]')?.value;box.querySelectorAll('.gp [data-k]').forEach(e=>{if(e.value!==e.dataset.shown)e.dataset.raw=e.value;const k=e.dataset.k,raw=e.dataset.raw,p=gpic(k,raw,th),lb=e.parentNode.querySelector('label');let i=e.previousElementSibling;if(!i?.classList.contains('gpi'))i=null;
- lb?.querySelector('.gpn')?.remove();e.classList.remove('lng');e.parentNode.querySelector('.gpl')?.remove();if(!p){i?.remove();return}
- if(lb&&/ Texture$|^Path Slot|^Green Flag$|^Tee Marker$/.test(k)){if(isNaN(raw)){e.value=e.dataset.shown=e.title=p[1];if(p[1].length>14){e.classList.add('lng');e.insertAdjacentHTML('afterend',`<span class="gpl">${esc(p[1])}</span>`)}}  /* what it is, not just "Theme" (owner, Dec 27 2026) */
-  const w=[p[1]!=e.value&&!/^(Flag|Tee Marker) \d+$/.test(p[1])?p[1]:'',p[2]?'the theme\'s own':'',e.dataset.b?`edge blend ${e.dataset.b}`:''].filter(Boolean).join(', ');if(w)lb.insertAdjacentHTML('beforeend',`<small class="gpn">${esc(w)}</small>`)}
- if(!i){i=document.createElement('img');i.className='gpi';i.onerror=()=>i.remove();e.before(i)}i.src=`${GPB}img/game/${p[0]}.jpg`;i.alt='';i.title=(p[2]?'The theme\'s own: ':'')+p[1]})});
 function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?mine[k]:base[k]??'');
  const pub=g.pub=='you'?'Published in 2K25':'Not published yet';
  const lab=glab;
@@ -133,8 +128,7 @@ function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?
  const PC=!matchMedia('(hover:none)').matches,canDir=PC&&'showDirectoryPicker' in window;
  const sl=(k,edge)=>`<select data-k="${esc(k)}" aria-label="${esc(k.replace(/^Path /,''))}"><option value=""></option>${[1,2,3,4,5].map(i=>`<option value="${i}"${val(k)==i?' selected':''}>${CIRC[i]}</option>`).join('')}${edge?`<option value="None"${val(k)=='None'?' selected':''}>—</option>`:''}</select>`;
  const yd=k=>`<input data-k="${esc(k)}" aria-label="${esc(k.replace(/^Path /,''))} (yd)" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(val(k))}">`;
- const ptab=k=>k=='li'?'<p class="pchk" id="lchk" role="status"></p>':k!='pa'?'':`<table class="pt"><thead><tr><th></th><th>Width</th><th>Edge</th><th>Slot</th><th>Edge</th></tr></thead><tbody>${PKINDS.map(([n,s])=>`<tr data-p="${n}"><th scope="row">${s}</th><td>${yd(`Path ${n} Width`)}</td><td>${yd(`Path ${n} Edge`)}</td><td>${sl(`Path ${n} Slot`)}</td><td>${sl(`Path ${n} Edge Slot`,1)}</td></tr>`).join('')}</tbody></table>
-  ${pother(val('Path Other'))}<p class="pchk" id="pchk" role="status"></p><p class="pnote" data-more hidden>Widths in yards. Named by size, whatever the slot: lines 10 yd and wider are streets, 4 to 10 roads (under 60 m with a free end: driveways), 2.5 to 4 cart paths, narrower sidewalks; filled areas are parking, unless a road runs into them (cul-de-sacs). Standard: sidewalk 2.0 / 2.5, cart path 3.0 / 3.3, driveway 6.0 / none (7.0 for house #118, the two-car brick), road 5.0 / 5.5, parking 2.0 / 2.5. Each row shows the most used setting. ① sits on top of everything, ⑤ under everything, so an edge goes in a lower slot than its path.</p>`;
+ const ptab=k=>k=='li'?'<p class="pchk" id="lchk" role="status"></p>':k!='pa'?'':`<table class="pt"><thead><tr><th></th><th>Width</th><th>Edge</th><th>Slot</th><th>Edge</th></tr></thead><tbody>${PKINDS.map(([n,s])=>`<tr data-p="${n}"><th scope="row">${s}</th><td>${yd(`Path ${n} Width`)}</td><td>${yd(`Path ${n} Edge`)}</td><td>${sl(`Path ${n} Slot`)}</td><td>${sl(`Path ${n} Edge Slot`,1)}</td></tr>`).join('')}</tbody></table>`;
  const panel=s=>`<section class="gp ${s[1]} ro1"><h3>${s[0]}</h3>${(`${gfields(s).map(field).join('')}${ptab(s[1])}`).replace(/<(input|select) /g,'<$1 disabled ')}</section>`;
  const col=ks=>GS.filter(s=>ks.includes(s[1])).map(panel).join('');
  // a real course built from LIDAR (owner, Dec 16 2026, Moundbuilders): his build from above with the Oklahoma guide's
@@ -145,7 +139,8 @@ function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?
  return `<div class="gh"><h2>PGA Tour 2K25</h2><span>${pub}</span></div>${fig}
  <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button></div>
  <div class="grq" id="grq" role="status" hidden></div>
- <div class="gc"><div>${col(['th','fw','gr','tm'])}</div><div>${col(['ro','bu','te','li','pa'])}</div></div>${meterBox(c)}
+ <div id="gtl"></div><div class="gpx">${pother(val('Path Other'))}<p class="pchk" id="pchk" role="status"></p><p class="pnote" data-more hidden>Widths in yards. Named by size, whatever the slot: lines 10 yd and wider are streets, 4 to 10 roads (under 60 m with a free end: driveways), 2.5 to 4 cart paths, narrower sidewalks; filled areas are parking, unless a road runs into them (cul-de-sacs). Standard: sidewalk 2.0 / 2.5, cart path 3.0 / 3.3, driveway 6.0 / none (7.0 for house #118, the two-car brick), road 5.0 / 5.5, parking 2.0 / 2.5. Each row shows the most used setting. ① sits on top of everything, ⑤ under everything, so an edge goes in a lower slot than its path.</p></div><div id="gtm"></div>
+  <div class="gc" hidden>${GS.map(panel).join('')}</div>
  <p class="gn">${g.typed?'Typed in by hand: this build is on a console, so there is no course file to read.':g.set&&g.set.length?`Read from the course file <b>${esc(g.src?.[0]||'')}</b>${g.src?` (saved ${fday(g.src[1])})`:''}. Textures are the numbers in each picker (0 = the theme's own); hidden ones show their name.`:'No 2K25 settings recorded yet.'} The CSV row has every value on one line.</p>`}
 const GPRINT=[...GS.filter(s=>s[1]!='pa').map(s=>[s[0],gfields(s).map(k=>[k=='Theme'?'':glab(k),k])]),
  ['Slots',[1,2,3,4,5].map(i=>[CIRC[i],'Path Slot '+i])],['Paths',PKINDS.map(([k,s])=>[s,'='+k])]];
@@ -157,7 +152,9 @@ function gprint(c){const g=c.gm||{},base=gbase(c),mine={};let ed=false;
   let x=raw(k);const own1=x=='Theme'||(x=='0'&&/ Texture$/.test(k));if(isNaN(x)&&/^Path Slot| Texture$/.test(k))x=gpic(k,x,raw('Theme'))?.[1]||x;const df=own1&&x!='Theme'?'<i class="pdf">(theme)</i>':isdf(c,k,mine)?'<i class="pdf">(default)</i>':'';if(!x)return df||'<span class="blank"></span>';const own=k in mine;if(own)ed=true;return esc(x)+(own?'<sup>✱</sup>':'')+(df&&' '+df)};
  const rows=GPRINT.map(([t,fs])=>`<dt>${t}</dt><dd>${fs.filter(([,k])=>!/^Terrain Ground/.test(k)||(raw(k)&&raw(k)!='Theme')).map(([l,k])=>`<span>${l?esc(l)+' ':''}<b>${v(k)}</b></span>`).join('')}</dd>`).join('');
  return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in the guide</p>':''}`}
-function gwire(c){const base=gbase(c),box=$('vg');gpics(box);
+function gwire(c){const base=gbase(c),box=$('vg');
+ // the tiles (tiles.js, copied from the guide) are what shows; the old boxes stay hidden and hold the values for the CSV and the checks
+ gpicload().then(()=>{const [a,b]=gametiles(c,k=>String(base[k]??'').trim());$('gtl').innerHTML=a;$('gtm').innerHTML=b});
  box.querySelectorAll('.bpsw button').forEach(b=>b.onclick=()=>{box.querySelectorAll('.bpsw button').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});$('gbpi').src=$('gbpa').href=b.dataset.i;
   $('gbpi').alt=b.dataset.i.endsWith('-a.jpg')?`USGS aerial photo of ${c.n}, same ground as the build picture`:`Top-down picture of the PGA Tour 2K25 build of ${c.n}`});
  if($('gbpa'))$('gbpa').onclick=e=>{e.preventDefault();bigpic($('gbpi').getAttribute('src'),$('gbpi').alt,$('gbpa'))};
@@ -170,7 +167,7 @@ function gwire(c){const base=gbase(c),box=$('vg');gpics(box);
   o.textContent=bad.length?'✗ '+bad.join(' · '):''}
  function mark(){box.querySelectorAll('[data-k]').forEach(i=>i.parentNode.classList.toggle('df',isdf(c,i.dataset.k,{})));pcheck();
   box.querySelectorAll('.tsw').forEach(s=>{const x=s.nextElementSibling;if(x)s.style.background=GTCOL[x.value]||'transparent'});$('pgame').innerHTML=gprint(c)}
- $('gdl').onclick=()=>fileout(`${c.s}-2k25-settings.csv`,gcsv([[c.n,k=>{const i=box.querySelector(`[data-k="${k}"]`);return i?i.value.trim():''}]]),'text/csv');
+ $('gdl').onclick=()=>fileout(`${c.s}-2k25-settings.csv`,gcsv([[c.n,k=>{const i=box.querySelector(`[data-k="${k}"]`);return i?i.value.trim():String(base[k]??'')}]]),'text/csv');
  mark()}
 
 // ---- full-screen picture viewer (copied from the guide's bigpic; Nov 30 2026: arrows step through a course's photos,
