@@ -66,7 +66,7 @@ const GL=['Fairway Texture','Fairway Mow Width','Fairway Mow Intensity','Light R
  'Bunker Mask','Bunker High-Res Stamping','Bunker Base Depth','Bunker Lip Depth','Bunker Lip Start','Bunker Lip Steepness','Bunker Default Pot','Backdrop','Align E/W','Align N/S',
  'Tee Marker Width','Light Time','Light Orientation',...GCOND.map(x=>x[0]),...GSIZE.map(x=>x[0]),'Fairway End','Green Bunkers','Tee Texture',...GTYPE,...TSETS,
  ...[1,2,3,4,5].map(i=>'Path Slot '+i),...['Street','Road','Parking Lot','Cart Path','Sidewalk'].flatMap(k=>['Width','Edge','Slot','Edge Slot'].map(p=>`Path ${k} ${p}`)),
- 'Light Inclination','Path Driveway Width','Path Driveway Edge','Path Driveway Slot','Path Driveway Edge Slot','Path Other','Fairway Roll'];
+ 'Light Inclination','Path Driveway Width','Path Driveway Edge','Path Driveway Slot','Path Driveway Edge Slot','Path Other','Fairway Roll','Green Fringe Texture',...[1,2,3,4].map(i=>`Terrain Ground ${i} Texture`),...[1,2,3,4,5].map(i=>'Path Blend '+i)];
 const pother=t=>{const a=t?String(t).split('; '):[],rest=a.slice(5),lab=rest.length?`+${rest.length} more`:'path rules';
  const btn=`<button type="button" class="pmore" aria-expanded="false" onclick="const o=this.getAttribute('aria-expanded')!='true';this.closest('.gp').querySelectorAll('[data-more]').forEach(e=>e.hidden=!o);this.setAttribute('aria-expanded',o);this.textContent=o?'show less':'${lab}'">${lab}</button>`;
  return `<p class="pother">${a.length?`<b>Other</b> (not counted): ${esc(a.slice(0,5).join('; '))}`:''}${rest.length?`<span data-more hidden>; ${esc(rest.join('; '))}</span>`:''} ${btn}</p>`};
@@ -75,7 +75,7 @@ const GTCOL={Green:'#1F5C46',Black:'#2B2B2B',Blue:'#1736A8',White:'#DDDFE0',Red:
 const GOPT={...Object.fromEntries(TSETS.map(k=>[k,Object.keys(GTCOL)])),'Bunker Mask':['Off','Brush Only','Spline Only','Both'],'Bunker High-Res Stamping':['On','Off'],'Bunker Default Pot':['On','Off'],'Tee Marker Width':['Very Narrow','Narrow','Standard','Wide']};
 const GLAB={'Tee Marker Width':'Marker Width','Tee Marker':'Markers','Tee Box Size':'Box Size','Tee Shape':'Shape','Tee Texture':'Texture (= Green)',...Object.fromEntries(TSETS.map(k=>[k,k])),'Light Time':'Time of Day','Light Orientation':'Orientation','Light Inclination':'Inclination',
  'Fairway Width':'Width','Fairway Texture':'Texture','Fairway Firmness':'Firmness','Fairway Roll':'Roll','Fairway Start':'Start','Fairway End':'End','Fairway Edge':'Edge',
- 'Green Size':'Size','Green Slope':'Slope','Green Texture':'Texture','Green Firmness':'Firmness','Green Speed':'Speed (stimp)','Green Fringe Width':'Fringe Width','Green Flag':'Flag Texture',
+ 'Green Size':'Size','Green Slope':'Slope','Green Texture':'Texture','Green Firmness':'Firmness','Green Speed':'Speed (stimp)','Green Fringe Width':'Fringe Width','Green Fringe Texture':'Fringe Texture','Green Flag':'Flag Texture',
  'Light Rough Width':'Light Width','Light Rough Texture':'Light Texture','Light Rough Firmness':'Light Firmness','Light Rough Roll':'Light Roll',
  'Heavy Rough Width':'Heavy Width','Heavy Rough Texture':'Heavy Texture','Heavy Rough Firmness':'Heavy Firmness','Heavy Rough Roll':'Heavy Roll',
  'Bunker Texture':'Texture','Bunker Firmness':'Firmness','Bunker Roll':'Roll','Terrain Firmness':'Firmness',
@@ -85,7 +85,7 @@ const GCOL=[2,3,4,6,8,10,11,12,13,14,16,17,18,19,20,21,23,25,26,27,28,29,30,31,3
 const GS=[['Theme','th',/^(Theme|Backdrop)$/],['Fairway','fw',/^Fairway /],['Green','gr',/^Green /],['Rough','ro',/ Rough /],['Tee','tm',/^Tee /],['Bunker','bu',/^Bunker /],['Terrain','te',/^Terrain /],
  ['Lighting','li',/^Light (Time|Orientation|Inclination)$/],['Paths','pa',/^Path Slot /]];
 const GPO={fw:['Fairway Width','Fairway Texture','Fairway Mow Width','Fairway Mow Intensity','Fairway Firmness','Fairway Roll','Fairway Start','Fairway End','Fairway Edge'],
- gr:['Green Size','Green Slope','Green Texture','Green Mow Width','Green Mow Intensity','Green Firmness','Green Speed','Green Fringe Width','Green Bunkers','Green Flag'],
+ gr:['Green Size','Green Slope','Green Texture','Green Fringe Texture','Green Mow Width','Green Mow Intensity','Green Firmness','Green Speed','Green Fringe Width','Green Bunkers','Green Flag'],
  ro:['Light Rough Width','Light Rough Texture','Light Rough Firmness','Light Rough Roll','Heavy Rough Width','Heavy Rough Texture','Heavy Rough Firmness','Heavy Rough Roll'],
  bu:['Bunker Texture','Bunker Firmness','Bunker Roll','Bunker Mask','Bunker High-Res Stamping','Bunker Base Depth','Bunker Lip Depth','Bunker Lip Start','Bunker Lip Steepness','Bunker Default Pot'],
  tm:['Tee Box Size','Tee Shape','Tee Texture','Tee Marker Width','Tee Marker',...TSETS]};
@@ -107,14 +107,25 @@ function meterBox(c){const m=c.mt;if(!m||!m.k.length)return '';const mx=Math.max
  ${m.l.length?`<h4>Walls and fences drawn as lines</h4><table class="mtt"><tbody>${m.l.map(([n,y,q,p])=>`<tr><th scope="row">${esc(n)}</th><td>${y.toLocaleString()} yd</td><td class="mq">${q.toLocaleString()} posts</td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>`:''}
  <p class="pnote">Counted from ${esc(m.f[0])} (saved ${fday(m.f[1])}). Prices are the game's own; a drawn wall costs only its posts, and pickets count one by one. The ground is a rough estimate (up to 7 points off your meter so far), so the meter in the game has the last word.${m.a?` ${m.a} fill area${m.a==1?' is':'s are'} not priced: the file doesn't say how many plants stand in ${m.a==1?'it':'them'}.`:''}${m.n?` ${m.n.toLocaleString()} copies have no price in the game.`:''}</p></section>`}
 // Read only since Dec 27 2026: the course file is the truth, nothing is typed here
+// pictures of textures, flags, tee markers, themes and backdrops (data/game_pics.json, build_site.py gamepics(); owner, Dec 27 2026): every one the
+// game has, hidden ones too, so whatever the Course Editor puts in a course shows. 0 / Theme = the theme's own texture.
+const GPB=location.hostname=='127.0.0.1'&&location.pathname.startsWith('/fantasy-courses/')?'/':/github\.io$/.test(location.hostname)?'../oklahoma-course-workshop/':'https://bamamba85.github.io/oklahoma-course-workshop/',GPX={};
+const gpicload=()=>GPX.p??=fetch(GPB+'data/game_pics.json').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>GPX.j=j);
+const gpic=(k,v,th)=>{const j=GPX.j;v=String(v??'').trim();if(!j||!v)return null;const t=j.t[th]||{};if(k=='Tee Texture')k='Green Texture';if(k=='Backdrop')return t.Backdrop?.[v]||null;
+ if(v=='Theme'||(v=='0'&&/ Texture$/.test(k)))return t[k]?[...t[k],1]:null;return j.k[k.replace(/^Path Slot \d$/,'Path Slot')]?.[v]||j.a[v]||(GPX.m??=Object.fromEntries(Object.values(j.a).map(p=>[p[1],p])))[v]||null};
+const gpics=box=>gpicload().then(()=>{const th=box.querySelector('[data-k="Theme"]')?.value;box.querySelectorAll('.gp [data-k]').forEach(e=>{if(e.value!==e.dataset.shown)e.dataset.raw=e.value;const k=e.dataset.k,raw=e.dataset.raw,p=gpic(k,raw,th),lb=e.parentNode.querySelector('label');let i=e.previousElementSibling;if(!i?.classList.contains('gpi'))i=null;
+ lb?.querySelector('.gpn')?.remove();e.classList.remove('lng');e.parentNode.querySelector('.gpl')?.remove();if(!p){i?.remove();return}
+ if(lb&&/ Texture$|^Path Slot|^Green Flag$|^Tee Marker$/.test(k)){if(isNaN(raw)){e.value=e.dataset.shown=e.title=p[1];if(p[1].length>14){e.classList.add('lng');e.insertAdjacentHTML('afterend',`<span class="gpl">${esc(p[1])}</span>`)}}  /* what it is, not just "Theme" (owner, Dec 27 2026) */
+  const w=[p[1]!=e.value&&!/^(Flag|Tee Marker) \d+$/.test(p[1])?p[1]:'',p[2]?'the theme\'s own':'',e.dataset.b?`edge blend ${e.dataset.b}`:''].filter(Boolean).join(', ');if(w)lb.insertAdjacentHTML('beforeend',`<small class="gpn">${esc(w)}</small>`)}
+ if(!i){i=document.createElement('img');i.className='gpi';i.onerror=()=>i.remove();e.before(i)}i.src=`${GPB}img/game/${p[0]}.jpg`;i.alt='';i.title=(p[2]?'The theme\'s own: ':'')+p[1]})});
 function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?mine[k]:base[k]??'');
  const pub=g.pub=='you'?'Published in 2K25':'Not published yet';
  const lab=glab;
  const field=k=>{const id='g-'+k.replace(/ /g,'-').toLowerCase();return `<div${isdf(c,k,mine)?' class="df"':''}><label for="${id}">${esc(lab(k))}</label>${k=='Theme'?`<select id="${id}" data-k="Theme"><option value="">Not set</option>${(!val(k)||THEMES.includes(val(k))?THEMES:[val(k),...THEMES]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
-  :val(k)&&/ Texture$|^Green Flag$|^Tee Marker$/.test(k)&&isNaN(val(k))?`<input id="${id}" data-k="${esc(k)}" type="text" title="${esc(val(k))}" value="${esc(val(k))}">`  /* a hidden texture, flag or marker: its name */
+  :(val(k)&&/ Texture$|^Green Flag$|^Tee Marker$/.test(k)&&isNaN(val(k)))||/Fringe Texture$|^Terrain Ground/.test(k)?`<input id="${id}" data-k="${esc(k)}" type="text" title="${esc(val(k))}" value="${esc(val(k))}">`  /* a hidden texture, flag or marker: its name */
   :GOPT[k]?`${TSETS.includes(k)?`<i class="tsw" style="background:${GTCOL[val(k)]||'transparent'}" aria-hidden="true"></i>`:''}<select id="${id}" data-k="${esc(k)}"><option value="">Not set</option>${(!val(k)||GOPT[k].includes(val(k))?GOPT[k]:[val(k),...GOPT[k]]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
   :/Depth$/.test(k)?`<input id="${id}" data-k="${esc(k)}" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${esc(val(k))}">`
-  :/^(Light Time|Path Slot |Green Speed$|Tee (Shape|Color)$)/.test(k)?`<input id="${id}" data-k="${esc(k)}" type="text"${k=='Tee Shape'?' placeholder="n/a"':''} value="${esc(val(k))}">`
+  :/^(Light Time|Path Slot |Green Speed$|Tee (Shape|Color)$)/.test(k)?`<input id="${id}" data-k="${esc(k)}" type="text"${k=='Tee Shape'?' placeholder="n/a"':''}${/^Path Slot/.test(k)?` data-b="${esc(val(k.replace('Slot','Blend')))}"`:''} value="${esc(val(k))}">`
   :GSIZE.some(x=>x[0]==k)?`<input id="${id}" data-k="${esc(k)}" type="number" inputmode="decimal" min="0" max="200" step="0.1" placeholder="n/a" value="${esc(val(k))}">`
   :k=='Light Orientation'?`<input id="${id}" data-k="${esc(k)}" type="number" inputmode="decimal" min="-360" max="360" step="0.1" value="${esc(val(k))}">`
   :k=='Light Inclination'?`<input id="${id}" data-k="${esc(k)}" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="${esc(val(k))}">`
@@ -143,10 +154,10 @@ function gprint(c){const g=c.gm||{},base=gbase(c),mine={};let ed=false;
  const raw=k=>String((k in mine?mine[k]:base[k])??'').trim(),cs=x=>CIRC[+x]||(x=='None'?'—':x);
  const v=k=>{if(k[0]=='='){const p=s=>`Path ${k.slice(1)} ${s}`,ks=['Width','Edge','Slot','Edge Slot'].map(p);if(!ks.some(raw))return '<span class="blank"></span>';
    const own=ks.some(q=>q in mine);if(own)ed=true;return esc(`${raw(ks[0])||'?'}/${raw(ks[1])||'–'} ${cs(raw(ks[2]))||'?'}/${cs(raw(ks[3]))||'–'}`)+(own?'<sup>✱</sup>':'')}
-  const x=raw(k),df=isdf(c,k,mine)?'<i class="pdf">(default)</i>':'';if(!x)return df||'<span class="blank"></span>';const own=k in mine;if(own)ed=true;return esc(x)+(own?'<sup>✱</sup>':'')+(df&&' '+df)};
- const rows=GPRINT.map(([t,fs])=>`<dt>${t}</dt><dd>${fs.map(([l,k])=>`<span>${l?esc(l)+' ':''}<b>${v(k)}</b></span>`).join('')}</dd>`).join('');
+  let x=raw(k);const own1=x=='Theme'||(x=='0'&&/ Texture$/.test(k));if(isNaN(x)&&/^Path Slot| Texture$/.test(k))x=gpic(k,x,raw('Theme'))?.[1]||x;const df=own1&&x!='Theme'?'<i class="pdf">(theme)</i>':isdf(c,k,mine)?'<i class="pdf">(default)</i>':'';if(!x)return df||'<span class="blank"></span>';const own=k in mine;if(own)ed=true;return esc(x)+(own?'<sup>✱</sup>':'')+(df&&' '+df)};
+ const rows=GPRINT.map(([t,fs])=>`<dt>${t}</dt><dd>${fs.filter(([,k])=>!/^Terrain Ground/.test(k)||(raw(k)&&raw(k)!='Theme')).map(([l,k])=>`<span>${l?esc(l)+' ':''}<b>${v(k)}</b></span>`).join('')}</dd>`).join('');
  return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in the guide</p>':''}`}
-function gwire(c){const base=gbase(c),box=$('vg');
+function gwire(c){const base=gbase(c),box=$('vg');gpics(box);
  box.querySelectorAll('.bpsw button').forEach(b=>b.onclick=()=>{box.querySelectorAll('.bpsw button').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});$('gbpi').src=$('gbpa').href=b.dataset.i;
   $('gbpi').alt=b.dataset.i.endsWith('-a.jpg')?`USGS aerial photo of ${c.n}, same ground as the build picture`:`Top-down picture of the PGA Tour 2K25 build of ${c.n}`});
  if($('gbpa'))$('gbpa').onclick=e=>{e.preventDefault();bigpic($('gbpi').getAttribute('src'),$('gbpi').alt,$('gbpa'))};
