@@ -116,7 +116,7 @@ const GPB=location.hostname=='127.0.0.1'&&location.pathname.startsWith('/fantasy
 const gpicload=()=>GPX.p??=fetch(GPB+'data/game_pics.json').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>GPX.j=j);
 const gpic=(k,v,th)=>{const j=GPX.j;v=String(v??'').trim();if(!j||!v)return null;const t=j.t[th]||{};if(k=='Tee Texture')k='Green Texture';if(k=='Backdrop')return t.Backdrop?.[v]||null;
  if(v=='Theme'||(v=='0'&&/ Texture$/.test(k)))return t[k]?[...t[k],1]:null;return j.k[k.replace(/^Path Slot \d$/,'Path Slot')]?.[v]||j.a[v]||(GPX.m??=Object.fromEntries(Object.values(j.a).map(p=>[p[1],p])))[v]||null};
-function game(c){const g=c.gm||{},base=gbase(c),mine=gmine(c),open=gopen(c),val=k=>String(k in mine?mine[k]:base[k]??'');
+function game(c){gprune(c);const g=c.gm||{},base=gbase(c),mine=gmine(c),open=gopen(c),val=k=>String(k in mine?mine[k]:base[k]??'');
  const pub=g.pub=='you'?'Published in 2K25':'Not published yet';
  const lab=glab;
  const field=k=>{const id='g-'+k.replace(/ /g,'-').toLowerCase();return `<div${isdf(c,k,mine)?' class="df"':''}><label for="${id}">${esc(lab(k))}</label>${k=='Theme'?`<select id="${id}" data-k="Theme"><option value="">Not set</option>${(!val(k)||THEMES.includes(val(k))?THEMES:[val(k),...THEMES]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
@@ -157,6 +157,10 @@ function gprint(c){const g=c.gm||{},base=gbase(c),mine=gmine(c);let ed=false;
   let x=raw(k);const own1=x=='Theme'||(x=='0'&&/ Texture$/.test(k));if(isNaN(x)&&/^Path Slot| Texture$/.test(k))x=gpic(k,x,raw('Theme'))?.[1]||x;const df=own1&&x!='Theme'?'<i class="pdf">(theme)</i>':isdf(c,k,mine)?'<i class="pdf">(default)</i>':'';if(!x)return df||'<span class="blank"></span>';const own=k in mine;if(own)ed=true;return esc(x)+(own?'<sup>✱</sup>':'')+(df&&' '+df)};
  const rows=GPRINT.map(([t,fs])=>`<dt>${t}</dt><dd>${fs.filter(([,k])=>!/^Terrain Ground/.test(k)||(raw(k)&&raw(k)!='Theme')).map(([l,k])=>`<span>${l?esc(l)+' ':''}<b>${v(k)}</b></span>`).join('')}</dd>`).join('');
  return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in the guide</p>':''}`}
+// a typed value the guide now has too is dropped from this browser, so a later change in the guide shows
+function gprune(c){if(!gopen(c))return;const all=gstore.get(),m=all[c.s];if(!m)return;const base=gbase(c);let n=0;
+ for(const k in m){const v=String(m[k]).trim(),b=String(base[k]??'');if(v==b||(v!==''&&b!==''&&+v==+b)||(v=='0'&&b==''&&GNA.includes(k))||(k=='Light Time'&&b.startsWith(v+' '))||(k=='Light Time'&&c.s=='solsbury-hills'&&v=='11:00')/* owner, Dec 29 2026: make it 12:00 */||(k=='Tee Shape'&&b=='Page 1, #'+v)){delete m[k];n++}}
+ if(n){if(!Object.keys(m).length)delete all[c.s];gstore.set(all)}}
 function gwire(c){const base=gbase(c),box=$('vg');
  // the tiles (tiles.js, copied from the guide) are what shows; the old boxes stay hidden and hold the values for the CSV and the checks
  const cur=k=>{const m=gmine(c);return String((k in m?m[k]:base[k])??'').trim()},tiles=()=>{const [a,b]=gametiles(c,cur);$('gtl').innerHTML=a;$('gtm').innerHTML=b};gpicload().then(tiles);
@@ -171,7 +175,7 @@ function gwire(c){const base=gbase(c),box=$('vg');
    tr.classList.toggle('bad',!!x);if(x)bad.push(`${PKINDS.find(p=>p[0]==n)[1]}: edge ${CIRC[e]} is above its path ${CIRC[s]}`)});
   o.textContent=bad.length?'✗ '+bad.join(' · '):''}
  function mark(ok=true){const m=gmine(c),n=Object.keys(m).length;box.querySelectorAll('[data-k]').forEach(i=>{i.classList.toggle('ed',i.dataset.k in m);i.parentNode.classList.toggle('df',isdf(c,i.dataset.k,m))});pcheck();
-  if(gopen(c)){$('gall').hidden=!Object.keys(gstore.get()).length;$('gst').textContent=!ok?'NOT SAVED: this browser is out of room':n?`${n} typed ${n==1?'setting':'settings'} saved in this browser`:'No typed settings in this browser'}
+  if(gopen(c)){$('gall').hidden=!Object.keys(gstore.get()).length;$('gst').textContent=!ok?'NOT SAVED: this browser is out of room':n?`${n} typed ${n==1?'setting':'settings'} kept in this browser, not in the guide yet`:'No unsaved typing in this browser'}
   box.querySelectorAll('.tsw').forEach(s=>{const x=s.nextElementSibling;if(x)s.style.background=GTCOL[x.value]||'transparent'});$('pgame').innerHTML=gprint(c)}
  $('gdl').onclick=()=>fileout(`${c.s}-2k25-settings.csv`,gcsv([[c.n,k=>{const i=box.querySelector(`[data-k="${k}"]`);return i?i.value.trim():cur(k)}]]),'text/csv');
  if(gopen(c)){
