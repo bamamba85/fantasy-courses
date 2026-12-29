@@ -106,14 +106,17 @@ function meterBox(c){const m=c.mt;if(!m||!m.k.length)return '';const mx=Math.max
  <table class="mtt"><tbody>${m.k.map(([k,n,p])=>`<tr><th scope="row">${esc(k)}</th><td>${n?n.toLocaleString():''}${k=='Walls and fences'&&m.l.length?(n?' + lines':'lines'):''}</td><td class="mb"><i style="width:${p/mx*100}%"></i></td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>
  ${m.l.length?`<h4>Walls and fences drawn as lines</h4><table class="mtt"><tbody>${m.l.map(([n,y,q,p])=>`<tr><th scope="row">${esc(n)}</th><td>${y.toLocaleString()} yd</td><td class="mq">${q.toLocaleString()} posts</td><td>${mpct(p)}</td></tr>`).join('')}</tbody></table>`:''}
  <p class="pnote">Counted from ${esc(m.f[0])} (saved ${fday(m.f[1])}). Prices are the game's own; a drawn wall costs only its posts, and pickets count one by one. The ground is a rough estimate (up to 7 points off your meter so far), so the meter in the game has the last word.${m.a?` ${m.a} fill area${m.a==1?' is':'s are'} not priced: the file doesn't say how many plants stand in ${m.a==1?'it':'them'}.`:''}${m.n?` ${m.n.toLocaleString()} copies have no price in the game.`:''}</p></section>`}
-// Read only since Dec 27 2026: the course file is the truth, nothing is typed here
+// Read only since Dec 27 2026: the course file is the truth. Except (owner, Dec 29 2026) builds on a console: no course file here, so those (gm.typed)
+// are typed in again. Typed values live in this browser under 'fcw-game'; courses with a file ignore what's there but never delete it.
+const gstore={get(){try{return JSON.parse(localStorage.getItem('fcw-game')||'{}')||{}}catch{return {}}},set(v){try{localStorage.setItem('fcw-game',JSON.stringify(v));return true}catch{return false}}};
+const gopen=c=>!!c.gm?.typed,gmine=c=>gopen(c)?gstore.get()[c.s]||{}:{};
 // pictures of textures, flags, tee markers, themes and backdrops (data/game_pics.json, build_site.py gamepics(); owner, Dec 27 2026): every one the
 // game has, hidden ones too, so whatever the Course Editor puts in a course shows. 0 / Theme = the theme's own texture.
 const GPB=location.hostname=='127.0.0.1'&&location.pathname.startsWith('/fantasy-courses/')?'/':/github\.io$/.test(location.hostname)?'../oklahoma-course-workshop/':'https://bamamba85.github.io/oklahoma-course-workshop/',GPX={};
 const gpicload=()=>GPX.p??=fetch(GPB+'data/game_pics.json').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>GPX.j=j);
 const gpic=(k,v,th)=>{const j=GPX.j;v=String(v??'').trim();if(!j||!v)return null;const t=j.t[th]||{};if(k=='Tee Texture')k='Green Texture';if(k=='Backdrop')return t.Backdrop?.[v]||null;
  if(v=='Theme'||(v=='0'&&/ Texture$/.test(k)))return t[k]?[...t[k],1]:null;return j.k[k.replace(/^Path Slot \d$/,'Path Slot')]?.[v]||j.a[v]||(GPX.m??=Object.fromEntries(Object.values(j.a).map(p=>[p[1],p])))[v]||null};
-function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?mine[k]:base[k]??'');
+function game(c){const g=c.gm||{},base=gbase(c),mine=gmine(c),open=gopen(c),val=k=>String(k in mine?mine[k]:base[k]??'');
  const pub=g.pub=='you'?'Published in 2K25':'Not published yet';
  const lab=glab;
  const field=k=>{const id='g-'+k.replace(/ /g,'-').toLowerCase();return `<div${isdf(c,k,mine)?' class="df"':''}><label for="${id}">${esc(lab(k))}</label>${k=='Theme'?`<select id="${id}" data-k="Theme"><option value="">Not set</option>${(!val(k)||THEMES.includes(val(k))?THEMES:[val(k),...THEMES]).map(t=>`<option${t==val(k)?' selected':''}>${esc(t)}</option>`).join('')}</select>`
@@ -129,7 +132,8 @@ function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?
  const sl=(k,edge)=>`<select data-k="${esc(k)}" aria-label="${esc(k.replace(/^Path /,''))}"><option value=""></option>${[1,2,3,4,5].map(i=>`<option value="${i}"${val(k)==i?' selected':''}>${CIRC[i]}</option>`).join('')}${edge?`<option value="None"${val(k)=='None'?' selected':''}>—</option>`:''}</select>`;
  const yd=k=>`<input data-k="${esc(k)}" aria-label="${esc(k.replace(/^Path /,''))} (yd)" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(val(k))}">`;
  const ptab=k=>k=='li'?'<p class="pchk" id="lchk" role="status"></p>':k!='pa'?'':`<table class="pt"><thead><tr><th></th><th>Width</th><th>Edge</th><th>Slot</th><th>Edge</th></tr></thead><tbody>${PKINDS.map(([n,s])=>`<tr data-p="${n}"><th scope="row">${s}</th><td>${yd(`Path ${n} Width`)}</td><td>${yd(`Path ${n} Edge`)}</td><td>${sl(`Path ${n} Slot`)}</td><td>${sl(`Path ${n} Edge Slot`,1)}</td></tr>`).join('')}</tbody></table>`;
- const panel=s=>`<section class="gp ${s[1]} ro1"><h3>${s[0]}</h3>${(`${gfields(s).map(field).join('')}${ptab(s[1])}`).replace(/<(input|select) /g,'<$1 disabled ')}</section>`;
+ const panel=s=>{const h=`${gfields(s).map(field).join('')}${ptab(s[1])}`;return `<section class="gp ${s[1]}${open?'':' ro1'}"><h3>${s[0]}</h3>${open?h:h.replace(/<(input|select) /g,'<$1 disabled ')}</section>`};
+ const boxes=`<div class="gc" id="gbox" hidden>${GS.map(panel).join('')}</div>`;
  const col=ks=>GS.filter(s=>ks.includes(s[1])).map(panel).join('');
  // a real course built from LIDAR (owner, Dec 16 2026, Moundbuilders): his build from above with the Oklahoma guide's
  // switch to the USGS aerial of the same ground (fantasy_build.py `ba`); tapping the picture opens it full size
@@ -137,16 +141,16 @@ function game(c){const g=c.gm||{},base=gbase(c),mine={},val=k=>String(k in mine?
  <a id="gbpa" href="img/builds/${c.s}.jpg"><img id="gbpi" src="img/builds/${c.s}.jpg" width="${bp.w[0]}" height="${bp.w[1]}" alt="Top-down picture of the PGA Tour 2K25 build of ${esc(c.n)}" loading="lazy"></a>
  <figcaption>Built in PGA Tour 2K25 by Bamamba85 · <b>${esc(bp.n)}</b>. Tap the picture to open it full size.</figcaption></figure>`:'';
  return `<div class="gh"><h2>PGA Tour 2K25</h2><span>${pub}</span></div>${fig}
- <div class="gt"><button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button></div>
+ <div class="gt">${open?'<button type="button" class="btn" id="ged" aria-expanded="false" aria-controls="gbox">Type in settings</button>':''}<button type="button" class="btn" id="gdl">Download Game Setting (CSV)</button>${open?'<button type="button" class="btn" id="gall" hidden>Save all my typed settings</button><span id="gst" role="status"></span>':''}</div>
  <div class="grq" id="grq" role="status" hidden></div>
- <p class="gdisp"><b>Display only.</b> Nothing here changes your course. To change it, use the Course Editor or the game.</p>
+ <p class="gdisp">${open?'<b>PS5 course.</b> There is no course file on the PC to read, so its settings are typed in here. They are kept in this browser until they are added to the guide.':'<b>Display only.</b> Nothing here changes your course. To change it, use the Course Editor or the game.'}</p>${open?boxes:''}
   <div id="gtl"></div><div class="gpx">${pother(val('Path Other'))}<p class="pchk" id="pchk" role="status"></p><p class="pnote" data-more hidden>Widths in yards. Named by size, whatever the slot: lines 10 yd and wider are streets, 4 to 10 roads (under 60 m with a free end: driveways), 2.5 to 4 cart paths, narrower sidewalks; filled areas are parking, unless a road runs into them (cul-de-sacs). Standard: sidewalk 2.0 / 2.5, cart path 3.0 / 3.3, driveway 6.0 / none (7.0 for house #118, the two-car brick), road 5.0 / 5.5, parking 2.0 / 2.5. Each row shows the most used setting. ① sits on top of everything, ⑤ under everything, so an edge goes in a lower slot than its path.</p></div><div id="gtm"></div>
-  <div class="gc" hidden>${GS.map(panel).join('')}</div>
+  ${open?'':boxes}
  <p class="gn">${g.typed?'Typed in by hand: this build is on a console, so there is no course file to read.':g.set&&g.set.length?`Read from the course file <b>${esc(g.src?.[0]||'')}</b>${g.src?` (saved ${fday(g.src[1])})`:''}. Textures are the numbers in each picker (0 = the theme's own); hidden ones show their name.`:'No 2K25 settings recorded yet.'} The CSV row has every value on one line.</p>`}
 const GPRINT=[...GS.filter(s=>s[1]!='pa').map(s=>[s[0],gfields(s).map(k=>[k=='Theme'?'':glab(k),k])]),
  ['Slots',[1,2,3,4,5].map(i=>[CIRC[i],'Path Slot '+i])],['Paths',PKINDS.map(([k,s])=>[s,'='+k])]];
 const isdf=(c,k,mine)=>!!c.gm?.df?.includes(k)&&!(k in mine);
-function gprint(c){const g=c.gm||{},base=gbase(c),mine={};let ed=false;
+function gprint(c){const g=c.gm||{},base=gbase(c),mine=gmine(c);let ed=false;
  const raw=k=>String((k in mine?mine[k]:base[k])??'').trim(),cs=x=>CIRC[+x]||(x=='None'?'—':x);
  const v=k=>{if(k[0]=='='){const p=s=>`Path ${k.slice(1)} ${s}`,ks=['Width','Edge','Slot','Edge Slot'].map(p);if(!ks.some(raw))return '<span class="blank"></span>';
    const own=ks.some(q=>q in mine);if(own)ed=true;return esc(`${raw(ks[0])||'?'}/${raw(ks[1])||'–'} ${cs(raw(ks[2]))||'?'}/${cs(raw(ks[3]))||'–'}`)+(own?'<sup>✱</sup>':'')}
@@ -155,7 +159,7 @@ function gprint(c){const g=c.gm||{},base=gbase(c),mine={};let ed=false;
  return `<h2>PGA Tour 2K25 settings</h2><p class="pgpub">${g.pub=='you'?'Published in 2K25':'Not published yet'}</p><dl class="pg">${rows}</dl>${ed?'<p class="pgnote">✱ changed in this browser, not yet in the guide</p>':''}`}
 function gwire(c){const base=gbase(c),box=$('vg');
  // the tiles (tiles.js, copied from the guide) are what shows; the old boxes stay hidden and hold the values for the CSV and the checks
- gpicload().then(()=>{const [a,b]=gametiles(c,k=>String(base[k]??'').trim());$('gtl').innerHTML=a;$('gtm').innerHTML=b});
+ const cur=k=>{const m=gmine(c);return String((k in m?m[k]:base[k])??'').trim()},tiles=()=>{const [a,b]=gametiles(c,cur);$('gtl').innerHTML=a;$('gtm').innerHTML=b};gpicload().then(tiles);
  box.querySelectorAll('.bpsw button').forEach(b=>b.onclick=()=>{box.querySelectorAll('.bpsw button').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)});$('gbpi').src=$('gbpa').href=b.dataset.i;
   $('gbpi').alt=b.dataset.i.endsWith('-a.jpg')?`USGS aerial photo of ${c.n}, same ground as the build picture`:`Top-down picture of the PGA Tour 2K25 build of ${c.n}`});
  if($('gbpa'))$('gbpa').onclick=e=>{e.preventDefault();bigpic($('gbpi').getAttribute('src'),$('gbpi').alt,$('gbpa'))};
@@ -166,9 +170,16 @@ function gwire(c){const base=gbase(c),box=$('vg');
   box.querySelectorAll('tr[data-p]').forEach(tr=>{const n=tr.dataset.p,s=+box.querySelector(`[data-k="Path ${n} Slot"]`).value,e=+box.querySelector(`[data-k="Path ${n} Edge Slot"]`).value,x=s&&e&&e<s;
    tr.classList.toggle('bad',!!x);if(x)bad.push(`${PKINDS.find(p=>p[0]==n)[1]}: edge ${CIRC[e]} is above its path ${CIRC[s]}`)});
   o.textContent=bad.length?'✗ '+bad.join(' · '):''}
- function mark(){box.querySelectorAll('[data-k]').forEach(i=>i.parentNode.classList.toggle('df',isdf(c,i.dataset.k,{})));pcheck();
+ function mark(ok=true){const m=gmine(c),n=Object.keys(m).length;box.querySelectorAll('[data-k]').forEach(i=>{i.classList.toggle('ed',i.dataset.k in m);i.parentNode.classList.toggle('df',isdf(c,i.dataset.k,m))});pcheck();
+  if(gopen(c)){$('gall').hidden=!Object.keys(gstore.get()).length;$('gst').textContent=!ok?'NOT SAVED: this browser is out of room':n?`${n} typed ${n==1?'setting':'settings'} saved in this browser`:'No typed settings in this browser'}
   box.querySelectorAll('.tsw').forEach(s=>{const x=s.nextElementSibling;if(x)s.style.background=GTCOL[x.value]||'transparent'});$('pgame').innerHTML=gprint(c)}
- $('gdl').onclick=()=>fileout(`${c.s}-2k25-settings.csv`,gcsv([[c.n,k=>{const i=box.querySelector(`[data-k="${k}"]`);return i?i.value.trim():String(base[k]??'')}]]),'text/csv');
+ $('gdl').onclick=()=>fileout(`${c.s}-2k25-settings.csv`,gcsv([[c.n,k=>{const i=box.querySelector(`[data-k="${k}"]`);return i?i.value.trim():cur(k)}]]),'text/csv');
+ if(gopen(c)){
+  $('ged').onclick=()=>{const o=$('gbox').hidden;$('gbox').hidden=!o;$('ged').setAttribute('aria-expanded',o);$('ged').textContent=o?'Done typing':'Type in settings'};
+  $('gall').onclick=()=>fileout('my typed PS5 settings.json',JSON.stringify(gstore.get(),null,1),'application/json');
+  $('gbox').oninput=e=>{const k0=e.target.dataset.k;if(!k0)return;const all=gstore.get(),m=all[c.s]||{},v=e.target.value.trim();
+   const p={'Green Texture':'Tee Texture','Tee Texture':'Green Texture'}[k0];if(p){const o=box.querySelector(`[data-k="${p}"]`);if(o)o.value=e.target.value}  // green and tee texture are one game setting
+   (p?[k0,p]:[k0]).forEach(k=>{if(v===String(base[k]??''))delete m[k];else m[k]=v});if(Object.keys(m).length)all[c.s]=m;else delete all[c.s];mark(gstore.set(all));tiles()}}
  mark()}
 
 // ---- full-screen picture viewer (copied from the guide's bigpic; Nov 30 2026: arrows step through a course's photos,
